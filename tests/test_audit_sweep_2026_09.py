@@ -243,8 +243,10 @@ def test_service_objects_naming_port_less_protocols_resolve_exactly():
            " service-object udp destination eq isakmp\n"
            "access-list OUT extended permit object-group VPN any any\n")
     aces, notes = parse_acls(cfg)
-    assert sorted((a.proto, a.dst_port.lo) for a in aces) == \
-        [("esp", 0), ("gre", 0), ("udp", 500)]
+    # `any any` on ASA is both families: the same three members in each.
+    for v in (4, 6):
+        assert sorted((a.proto, a.dst_port.lo) for a in aces
+                      if a.src.version == v) == [("esp", 0), ("gre", 0), ("udp", 500)]
     assert not any(a.imprecise for a in aces)
 
 

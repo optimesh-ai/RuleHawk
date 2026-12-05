@@ -209,11 +209,11 @@ def test_fix_string_intent_inversion_permit_dead_cites_both_lines():
     findings = analyze(aces)
     inv = [f for f in findings if f.kind == "intent-inversion-permit-dead"]
     assert inv, "expected intent-inversion-permit-dead"
-    fix = inv[0].fix
-    assert "(line 3)" in fix, (
-        f"fix must cite the dead rule's line (3), got: {fix!r}")
-    assert "(line 2)" in fix, (
-        f"fix must cite the coverer's line (2), got: {fix!r}")
+    # The finding points at the dead rule's line and cites the coverer.
+    # Moving it above the coverer would change traffic, so no move advice
+    # (outside review round 3: reorder advice needs an equivalence proof).
+    assert inv[0].line == 3 and "rule 1" in inv[0].message
+    assert inv[0].fix == ""
 
 
 def test_fix_string_intent_inversion_deny_dead_cites_both_lines():
@@ -227,11 +227,8 @@ def test_fix_string_intent_inversion_deny_dead_cites_both_lines():
     findings = analyze(aces)
     inv = [f for f in findings if f.kind == "intent-inversion-deny-dead"]
     assert inv, "expected intent-inversion-deny-dead"
-    fix = inv[0].fix
-    assert "(line 3)" in fix, (
-        f"fix must cite the dead rule's line (3), got: {fix!r}")
-    assert "(line 2)" in fix, (
-        f"fix must cite the coverer's line (2), got: {fix!r}")
+    assert inv[0].line == 3 and "rule 1" in inv[0].message
+    assert inv[0].fix == ""                     # moving it changes traffic
 
 
 def test_fix_string_no_line_annotation_when_line_is_zero():
