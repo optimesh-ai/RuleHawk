@@ -128,7 +128,11 @@ def test_asa_interface_and_global_rules_in_order(cfg, capsys):
 def test_ios_wildcard_all_ones_matches_every_source(cfg, capsys):
     rc, d = _run(capsys, cfg, "reach")
     assert "connectivity-broken" not in [f["kind"] for f in d["findings"]], d["findings"]
-    assert rc == 3
+    # The standard list now reads `permit any`: its permit-any-any hygiene
+    # finding is real and keeps exit 1; nothing else blocks.
+    blocking = [f["kind"] for f in d["findings"] if f["severity"] in ("critical", "high")]
+    assert blocking == (["permit-any-any"] if "std" in cfg else []), blocking
+    assert rc == (1 if blocking else 3)
     _no_failed_evidence(capsys, cfg, "reach")
 
 

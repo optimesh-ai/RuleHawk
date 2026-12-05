@@ -82,11 +82,13 @@ def test_asa_zero_zero_mask_is_any_and_leak_is_caught():
 
 
 def test_nonzero_addr_with_dual_mask_stays_exact_host():
-    # The real host idioms: IOS wildcard-0.0.0.0 / ASA /32 netmask.
+    # In an IOS list a mask is a wildcard: 0.0.0.0 compares every bit (the
+    # host), 255.255.255.255 ignores every bit (any address).
     aces, _ = parse_acls(
         "ip access-list extended T\n"
         " permit ip 10.1.2.3 0.0.0.0 172.16.0.9 255.255.255.255\n")
     assert str(aces[0].src) == "10.1.2.3/32"
+    assert str(aces[0].dst) == "0.0.0.0/0" and not aces[0].imprecise
     assert str(aces[0].dst) == "172.16.0.9/32"
     assert aces[0].imprecise is False
 

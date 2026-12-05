@@ -121,7 +121,7 @@ def test_cli_must_reach_proof_is_unknown(reach):
     assert "connectivity-ok" not in kinds and "connectivity-unknown" in kinds
     f = next(f for f in d["findings"] if f["kind"] == "connectivity-unknown")
     assert f["verdict"] == "UNKNOWN" and f["reasons"] == REASONS
-    assert f["witness"]                          # the permitted packet is still shown
+    assert not f["witness"]                      # an UNKNOWN carries no witness
 
 
 def test_cli_fail_and_parse_failure_codes_are_unchanged(tmp_path):
