@@ -119,8 +119,18 @@ def test_service_defined_in_two_vsys_gives_no_removal_advice(capsys):
     assert not any(f["kind"] in ("redundant", "union-redundant") for f in d["findings"])
 
 
-def test_deleting_the_vsys_service_deny_opens_the_flow(capsys):
+def test_deleting_the_vsys_service_deny_is_never_clean(capsys):
+    # With LIVE deleted, 192.0.2.10 -> .20:443 passes on the device. WEB is
+    # ambiguous (two vsys), so RuleHawk may not know LOCAL's ports: FAIL or
+    # UNKNOWN, never a clean answer.
     rc, d = _run(capsys, "after-r3-pan-vsys-service.cfg", "iso")
+    kinds = [f["kind"] for f in d["findings"]]
+    assert "segmentation-violation" in kinds or "segmentation-indeterminate" in kinds, kinds
+
+
+def test_deleting_the_deny_with_one_service_definition_opens_the_flow(capsys):
+    # The same edit with WEB defined only in vsys1 (tcp/80): a leak.
+    rc, d = _run(capsys, "after-r3-pan-vsys-service-one.cfg", "iso")
     v = _viol(d)
     assert rc == 1 and v, d["findings"]
     assert v[0]["witness"].startswith("192.0.2.10 -> 198.51.100.20:443")
