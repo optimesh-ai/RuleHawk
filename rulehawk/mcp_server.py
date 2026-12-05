@@ -49,6 +49,7 @@ from .analyze import STOPGAP_CODE, STOPGAP_MESSAGE, Finding, stopgap_reasons
 from .boundary import to_dict as boundary_dict
 from .gate import (_KIND_HELP, _SEV_ORDER, _SEV_RANK, _VENDORS, FileResult,
                    _pick_parser, no_rules_reason, run_gate)
+from .segcheck import policy_shape_errors
 
 # Limits keep one call bounded; anything beyond them is reported as not
 # analysed, never dropped.
@@ -213,8 +214,9 @@ def _load_policy(policy_path: str) -> Tuple[Optional[dict], Optional[str]]:
                          "policy_unreadable",
                          "policy_path must be a JSON segmentation policy; see "
                          "docs/policy.md, or omit policy_path")
-    if not isinstance(policy, dict):
-        raise InputError(f"policy {policy_path!r} must be a JSON object",
+    shape = policy_shape_errors(policy)
+    if shape:
+        raise InputError(f"invalid policy {policy_path!r}: " + "; ".join(shape),
                          "policy_unreadable", "see docs/policy.md for the schema")
     return policy, p
 
@@ -395,7 +397,11 @@ def _over_budget(files: List[str], vendor: str) -> Tuple[List[str], List[dict]]:
             keep.append(p)          # audit_file reports the read error itself
             continue
         _, parse_fn = _pick_parser(text, vendor)
-        per_acl = Counter(a.acl for a in parse_fn(text)[0])
+        try:
+            per_acl = Counter(a.acl for a in parse_fn(text)[0])
+        except Exception:  # noqa: BLE001 — audit_file reports invalid input itself
+            keep.append(p)
+            continue
         biggest = max(per_acl.values()) if per_acl else 0
         if biggest > cap:
             acl = max(per_acl, key=per_acl.get)

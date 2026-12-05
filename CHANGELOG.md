@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+### No remove or reorder advice from a field RuleHawk does not model
+
+A PAN-OS rule that matches on a field RuleHawk does not model (source-user,
+HIP, source/destination device, URL category, schedule, a non-universal
+rule-type, target, a specific zone or application, negation,
+`application-default`, or a security profile on an allow rule) gets one parse
+note, `not assessed for removal or reordering: <fields> not modelled`, and
+takes part in no `redundant`, `intent-inversion-*` or `union-*` finding, as
+the earlier rule or the later one. Before, a deny restricted to
+`source-user known-user` made a later deny for everyone read as "safe to
+remove", and removing it opened the traffic. Fields that narrow the match
+(all of the above except a security profile) also make the rule imprecise,
+so a policy check over it is indeterminate, never a witness.
+
+### Malformed input exits 2
+
+A non-integer AWS `FromPort` / `ToPort`, a policy whose `src`, `dst` or
+`proto` is not a string, whose `zones` is not an object, or whose
+`must_not_reach` / `must_reach` is not a list, and any other input a parser
+cannot read, now give a one-line diagnostic and exit 2 (invalid input) from
+`rulehawk FILE`, `rulehawk gate` and the MCP tools, never a traceback and
+never exit 1. `rulehawk FILE --json` prints `{"status": "invalid_input", ...}`.
+An inverted AWS port range is widened to any port and marked imprecise.
+
+### Advisory mode says it is not a pass
+
+Under `--fail-on none` the gate's summary, PR comment and console now say
+"advisory mode: not a pass". docs/github-action.md lists what that mode does
+with UNKNOWN, FAIL and zero-rule files. Recursive globs in the README and the
+Action docs are quoted, and the quickstart activates its venv before the
+first bare `rulehawk` command.
+
 ## 0.4.2: Plain reason text for UNKNOWN
 
 ### What a clean run says (message text only)

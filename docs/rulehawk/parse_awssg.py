@@ -61,7 +61,7 @@ import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from .model import ACE, ANY_PORTS, PortRange
+from .model import ACE, ANY_PORTS, InvalidInput, PortRange
 from .parse import _PROTO_NUM, _canon_icmp_type
 
 # `-1` in the IpProtocol slot means EVERY protocol (and forbids ports).
@@ -168,8 +168,9 @@ def _proto_of(perm: dict) -> Tuple[str, bool]:
     return _PROTO_NUM.get(tok, tok), False
 
 
-def _ports_of(perm: dict, proto: str) -> Tuple[PortRange, Optional[str], List[str]]:
-    """(dst port range, icmp type, notes).
+def _ports_of(perm: dict, proto: str
+              ) -> Tuple[PortRange, Optional[str], List[str], bool]:
+    """(dst port range, icmp type, notes, imprecise).
 
     AWS overloads FromPort/ToPort for ICMP: FromPort is the ICMP *type* and
     ToPort the *code*, NOT ports. Reading them as ports would model a nonsense
@@ -177,30 +178,33 @@ def _ports_of(perm: dict, proto: str) -> Tuple[PortRange, Optional[str], List[st
     """
     notes: List[str] = []
     frm, to = perm.get("FromPort"), perm.get("ToPort")
+    for key, val in (("FromPort", frm), ("ToPort", to)):
+        # The EC2 API types both as Integer: anything else is not a
+        # describe-security-groups document, so it is invalid input (exit 2),
+        # never a value to guess at.
+        if val is not None and (isinstance(val, bool) or not isinstance(val, int)):
+            raise InvalidInput(f"{key} must be an integer, got {val!r}")
     if proto in ("icmp", "icmpv6"):
         # -1 (or absent) = every type/code.
         if frm is None or int(frm) < 0:
-            return ANY_PORTS, None, notes
+            return ANY_PORTS, None, notes, False
         icmp_type = _canon_icmp_type(str(int(frm)))
         if to is not None and int(to) >= 0 and int(to) != int(frm):
             notes.append(
                 f"ICMP code range {frm}-{to} is not modeled (RuleHawk reasons "
                 f"about ICMP type only); the type is matched exactly")
-        return ANY_PORTS, icmp_type, notes
+        return ANY_PORTS, icmp_type, notes, False
     if frm is None and to is None:
-        return ANY_PORTS, None, notes
-    try:
-        lo = int(frm) if frm is not None else 0
-        hi = int(to) if to is not None else 65535
-    except (TypeError, ValueError):
-        notes.append(f"unparseable port range {frm!r}-{to!r} — widened to ANY")
-        return ANY_PORTS, None, notes
+        return ANY_PORTS, None, notes, False
+    lo = frm if frm is not None else 0
+    hi = to if to is not None else 65535
     if lo < 0 or hi < 0:                     # -1 with a real protocol = all ports
-        return ANY_PORTS, None, notes
+        return ANY_PORTS, None, notes, False
     if lo > hi:
-        notes.append(f"inverted port range {lo}-{hi} — widened to ANY")
-        return ANY_PORTS, None, notes
-    return PortRange(max(0, lo), min(65535, hi)), None, notes
+        notes.append(f"inverted port range {lo}-{hi} — widened to ANY, marked "
+                     f"imprecise (never a witness)")
+        return ANY_PORTS, None, notes, True
+    return PortRange(max(0, lo), min(65535, hi)), None, notes, False
 
 
 def _cidrs_of(perm: dict) -> Tuple[List[ipaddress._BaseNetwork], List[str], List[str]]:
@@ -276,7 +280,7 @@ def parse_awssg(text: str) -> Tuple[List[ACE], List[str]]:
                     notes.append(f"{acl}: skipped a non-object rule: {perm!r}")
                     continue
                 proto, wildcard = _proto_of(perm)
-                pr, icmp_type, pnotes = _ports_of(perm, proto)
+                pr, icmp_type, pnotes, p_imp = _ports_of(perm, proto)
                 notes += [f"{acl}: {n}" for n in pnotes]
                 nets, unresolved, cnotes = _cidrs_of(perm)
                 notes += [f"{acl}: {n}" for n in cnotes]
@@ -291,7 +295,7 @@ def parse_awssg(text: str) -> Tuple[List[ACE], List[str]]:
                     src, dst = (net, other) if direction == "ingress" else (other, net)
                     aces.append(ACE(
                         seq=seq, action="permit", proto=proto, src=src, dst=dst,
-                        dst_port=pr, icmp_type=icmp_type,
+                        dst_port=pr, icmp_type=icmp_type, imprecise=p_imp,
                         raw=_raw_text(gid, direction, proto, pr, str(net)),
                         acl=acl, line=gline))
                 if unresolved:

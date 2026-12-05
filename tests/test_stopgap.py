@@ -847,6 +847,7 @@ NEGATIONS = (
     "no claim in this report is marked verified",                         # evidence md
     "nothing unanalysed can pass",                                        # mcp INCOMPLETE
     "no all-clear is given",                                              # mcp INCOMPLETE
+    "advisory mode: not a pass",                         # gate, fail-on none
     # The reason text of `fail-closed-stopgap` (rulehawk/allclear.py
     # STOPGAP_MESSAGE): CLI, JSON reasons, evidence, gate, SARIF note,
     # combine, MCP, --help. Exact and whole; see the near-miss test below.

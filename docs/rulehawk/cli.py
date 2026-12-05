@@ -26,7 +26,7 @@ import sys
 
 from .analyze import analyze, score
 from .evidence import Subject, build_evidence, to_evidence_markdown
-from .model import strip_pager
+from .model import InvalidInput, strip_pager
 from .parse import parse_acls
 from .parse_awssg import detect as detect_awssg, parse_awssg
 from .parse_eos import detect as detect_eos, parse_eos
@@ -38,7 +38,7 @@ from .pathground import HammerheadReachOracle, path_ground
 from . import dialects, exitcodes
 from .report import exit_code, to_json, to_text
 from .riskaccept import apply_to_findings, evaluate, finalize
-from .segcheck import check_segmentation
+from .segcheck import check_segmentation, policy_shape_errors
 
 
 _USAGE = """rulehawk — firewall/ACL hygiene auditor (single-file report)
@@ -96,6 +96,50 @@ def _take_opt(argv: list[str], name: str) -> str | None:
     val = argv[k + 1]
     del argv[k:k + 2]
     return val
+
+
+def _parse(text: str, force_junos: bool, force_panos: bool,
+           force_iptables: bool):
+    """(aces, notes, vendor) for `text`: auto-detect, or the forced parser."""
+    forced = force_junos or force_panos or force_iptables
+    if force_junos or (not forced and detect_junos(text)):
+        aces, notes = parse_junos(text)
+        vendor = "junos"
+    elif force_panos or (not forced and detect_panos(text)):
+        aces, notes = parse_panos(text)
+        vendor = "panos"
+    elif force_iptables or (not forced and detect_iptables(text)):
+        aces, notes = parse_iptables(text)
+        vendor = "iptables"
+    elif not forced and detect_awssg(text):
+        aces, notes = parse_awssg(text)
+        vendor = "aws-sg"
+    elif not forced and detect_nxos(text):
+        aces, notes = parse_nxos(text)
+        vendor = "nxos"
+    elif not forced and detect_eos(text):
+        aces, notes = parse_eos(text)
+        vendor = "eos"
+    else:
+        aces, notes = parse_acls(text)
+        vendor = "ios-asa"
+    return aces, notes, vendor
+
+
+def _reason(e: Exception) -> str:
+    if isinstance(e, InvalidInput):
+        return str(e)
+    return f"the parser could not read this input ({type(e).__name__}: {e})"
+
+
+def _invalid_input(msg: str, as_json: bool) -> int:
+    """Invalid input: a diagnostic and exit 2 (never a finding, never exit 1)."""
+    print(f"rulehawk: {msg}", file=sys.stderr)
+    if as_json:
+        print(json.dumps({"status": "invalid_input", "verdict": "FAIL",
+                          "error": msg, "rules_analyzed": 0, "findings": [],
+                          "parse_notes": []}, indent=2))
+    return exitcodes.INVALID
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -205,28 +249,12 @@ def main(argv: list[str] | None = None) -> int:
 
     # Auto-detect vendor (same precedence order as gate.py _pick_parser).
     # "ios-asa" is the fallback: no positive signal was found.
-    forced = force_junos or force_panos or force_iptables
-    if force_junos or (not forced and detect_junos(text)):
-        aces, notes = parse_junos(text)
-        vendor = "junos"
-    elif force_panos or (not forced and detect_panos(text)):
-        aces, notes = parse_panos(text)
-        vendor = "panos"
-    elif force_iptables or (not forced and detect_iptables(text)):
-        aces, notes = parse_iptables(text)
-        vendor = "iptables"
-    elif not forced and detect_awssg(text):
-        aces, notes = parse_awssg(text)
-        vendor = "aws-sg"
-    elif not forced and detect_nxos(text):
-        aces, notes = parse_nxos(text)
-        vendor = "nxos"
-    elif not forced and detect_eos(text):
-        aces, notes = parse_eos(text)
-        vendor = "eos"
-    else:
-        aces, notes = parse_acls(text)
-        vendor = "ios-asa"
+    try:
+        aces, notes, vendor = _parse(text, force_junos, force_panos,
+                                     force_iptables)
+    except Exception as e:  # noqa: BLE001 — any parser failure is invalid input
+        return _invalid_input(f"cannot audit {source!r}: {_reason(e)}",
+                              as_json and not as_evidence)
     findings = analyze(aces)
     policy = None
     policy_raw = None
@@ -238,6 +266,10 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError) as e:
             print(f"rulehawk: cannot read policy {policy_path!r}: {e}", file=sys.stderr)
             return 2
+        shape = policy_shape_errors(policy)
+        if shape:
+            return _invalid_input(f"invalid policy {policy_path!r}: "
+                                  + "; ".join(shape), as_json and not as_evidence)
         seg = check_segmentation(aces, policy)
         _ledger = evaluate(policy)
         seg = apply_to_findings(seg, _ledger, source)

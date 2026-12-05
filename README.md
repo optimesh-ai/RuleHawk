@@ -102,8 +102,12 @@ change. The `rulehawk gate` subcommand audits many files at once and emits a SAR
 check at a severity threshold you choose:
 
 ```
-rulehawk gate firewall/**/*.txt --policy policy.json --fail-on high
+rulehawk gate 'firewall/**/*.txt' --policy policy.json --fail-on high
 ```
+
+Quote the pattern. Unquoted, the shell expands it first, and bash without
+`globstar` reads `**` as `*`, so files in deeper directories are silently left
+out of the audit. Quoted, RuleHawk expands `**` itself, at every depth.
 
 As a GitHub Action it's a **composite, pure-Python, zero-install** step (no Docker
 pull, no `pip install` — it runs from its own checkout; a full repo audits in
@@ -118,7 +122,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: optimesh-ai/RuleHawk@v1
         with:
-          configs: firewall/**/*.txt
+          configs: 'firewall/**/*.txt'
           policy:  .rulehawk/policy.json
           fail-on: high
 ```

@@ -47,7 +47,7 @@ from .analyze import (STOPGAP_CODE, STOPGAP_MESSAGE, UNKNOWN_KINDS, Finding,
                       analyze, score, stopgap_reasons)
 from .boundary import markdown_lines as boundary_markdown, triggers
 from .evidence import Subject, build_evidence, to_evidence_markdown
-from .model import strip_pager
+from .model import InvalidInput, strip_pager
 from .parse import parse_acls
 from .parse_iptables import detect as detect_iptables, parse_iptables
 from .parse_junos import detect as detect_junos, parse_junos
@@ -56,7 +56,7 @@ from .parse_nxos import detect as detect_nxos, parse_nxos
 from .parse_awssg import detect as detect_awssg, parse_awssg
 from .parse_eos import detect as detect_eos, parse_eos
 from .riskaccept import apply_to_findings, evaluate, finalize
-from .segcheck import check_segmentation
+from .segcheck import check_segmentation, policy_shape_errors
 
 # Policy-assertion findings that disprove an assertion (a FAIL under
 # `--fail-on none`, which enforces nothing).
@@ -310,7 +310,13 @@ def audit_file(path: str, policy: Optional[dict], vendor: str = "auto",
         return FileResult(path, "?", "error", 0, error=str(e))
     text = strip_pager(raw.decode("utf-8", errors="replace"))
     vlabel, parse_fn = _pick_parser(text, vendor)
-    aces, notes = parse_fn(text)
+    try:
+        aces, notes = parse_fn(text)
+    except Exception as e:  # noqa: BLE001 — invalid input fails closed (exit 2)
+        why = (str(e) if isinstance(e, InvalidInput) else
+               f"the parser could not read this input ({type(e).__name__}: {e})")
+        return FileResult(path, vlabel, "error", 0, error=f"invalid input: {why}",
+                          raw=raw)
     findings = analyze(aces)
     if policy:
         seg = check_segmentation(aces, policy)
@@ -771,7 +777,8 @@ def to_markdown(gate: GateResult, *, title: str = "RuleHawk firewall gate") -> s
     pf = gate.parse_failures
     if not gate.enforced:
         # Same headline form as the 0.5.0 gate, so `rulehawk combine` reads it.
-        verdict = (f"**{gate.verdict} (not enforced)** — `fail-on: none` never "
+        verdict = (f"**{gate.verdict} (not enforced)** — advisory mode: not a "
+                   f"pass. `fail-on: none` never "
                    f"blocks, so this check exits 0, but the verdict is "
                    f"{gate.verdict}"
                    + (f" (`{STOPGAP_CODE}`: {STOPGAP_MESSAGE})."
@@ -999,7 +1006,7 @@ def to_console(gate: GateResult) -> str:
                                                         "medium", "low")))
     if not gate.enforced:
         out.append(f"  VERDICT: {gate.verdict} (not enforced: --fail-on none, "
-                   f"exit 0)"
+                   f"exit 0; advisory mode: not a pass)"
                    + (f" — {STOPGAP_CODE}: {STOPGAP_MESSAGE}"
                       if gate.verdict == "UNKNOWN" else ""))
     elif gate.exit_code() == 3:
@@ -1142,6 +1149,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             policy = json.loads(policy_raw.decode("utf-8"))
         except (OSError, ValueError) as e:
             return stop(f"cannot read policy {policy_path!r}: {e}")
+        shape = policy_shape_errors(policy)
+        if shape:
+            return stop(f"invalid policy {policy_path!r}: " + "; ".join(shape))
 
     gate = run_gate(paths, policy, fail_on, vendor)
 

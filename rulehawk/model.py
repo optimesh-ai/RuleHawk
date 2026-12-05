@@ -39,6 +39,12 @@ from typing import Optional, Union
 
 _IPNet = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 
+
+class InvalidInput(ValueError):
+    """A config or policy value the input format itself does not allow (e.g. a
+    non-integer AWS FromPort). Raised by a frontend; every entry point reports
+    it as a diagnostic with exit 2 (invalid input), never as a finding."""
+
 PORT_MIN, PORT_MAX = 0, 65535
 # Protocols whose ACEs carry meaningful port ranges. sctp/dccp/udplite are here
 # because iptables matches ports on them; a proto in this set gets its ports
@@ -110,6 +116,11 @@ class ACE:
     # segmentation asks about — but a strict SUBSET of all packets: packets in
     # the other states pass it and reach later rules. So, like `stateful`, it
     # must never prove another rule dead (covers() refuses it as the coverer).
+    unmodelled: str = ""              # match fields the frontend read but does
+    # not model (e.g. PAN-OS "source-user, schedule"). Non-empty => the rule
+    # takes part in no remove / reorder advice, as the covering rule OR the
+    # covered one (analyze skips it); a field that narrows the match also sets
+    # `imprecise`, so the rule never decides a policy search either.
 
     @property
     def src_any(self) -> bool:

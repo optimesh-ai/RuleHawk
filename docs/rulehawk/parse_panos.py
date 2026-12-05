@@ -93,6 +93,26 @@ _RULE_FIELDS = frozenset({
     "qos", "target", "disable-server-response-inspection",
 })
 
+# Fields that never change which packets a rule matches or what it does to
+# them (logging, labels, ids). Every OTHER field that is not modelled below
+# (source-user, HIP, device, URL category, schedule, rule-type, target, a
+# security profile on an allow rule, or a field this table does not know) is
+# reported in a parse note and keeps the rule out of remove / reorder advice.
+_INERT_FIELDS = frozenset({
+    "log-start", "log-end", "log-setting", "description", "tag", "group-tag",
+    "uuid", "icmp-unreachable", "qos", "option",
+    "disable-server-response-inspection",
+})
+# Modelled (or already surfaced as imprecise) by `_build_rule` itself.
+_MODELLED_FIELDS = frozenset({
+    "from", "to", "source", "destination", "application", "service", "action",
+    "disabled", "negate-source", "negate-destination",
+})
+# Unmodelled fields whose ANY value matches everything (so `any` is exact).
+_ANY_IS_EXACT = frozenset({"source-user", "category", "source-hip",
+                           "destination-hip", "source-device",
+                           "destination-device", "hip-profiles"})
+
 # Cap the cartesian expansion of one rule so a pathological config can't blow up;
 # beyond it we widen every dimension to ANY (a superset) and mark the entry
 # imprecise (+ a note) — never truncate to a subset (mirrors the Junos frontend).
@@ -456,6 +476,25 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
         return seq
 
     imprecise = False
+    # Match fields read but not modelled: they keep the rule out of remove /
+    # reorder advice (ACE.unmodelled), and those that narrow the match also
+    # make it imprecise, so it never decides a policy search.
+    unmodelled: List[str] = []
+    for fk, fvals in fields.items():
+        if fk in _MODELLED_FIELDS or fk in _INERT_FIELDS:
+            continue
+        last = fvals[-1].lower() if fvals else ""
+        if fk in _ANY_IS_EXACT and all(v.lower() == "any" for v in fvals):
+            continue
+        if fk == "rule-type" and last == "universal":
+            continue
+        if fk == "profile-setting":
+            if action == "deny":
+                continue           # a security profile only inspects allowed traffic
+            unmodelled.append(fk)  # inspects (may block) allowed traffic; no narrowing
+            continue
+        unmodelled.append(fk)
+        imprecise = True
 
     # Zones: a specific from/to constrains the match in a dimension we don't
     # model -> over-approximation -> imprecise (the RH-3 line). `any` is exact.
@@ -463,6 +502,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
         zvals = fields.get(zk, [])
         if zvals and any(z != "any" for z in zvals):
             imprecise = True
+            unmodelled.append(f"{zk} zone")
             notes.append(f"PAN-OS '{zk}' zone {[z for z in zvals if z != 'any']} "
                          f"in {label} not modeled (L3/L4 over-approximation — "
                          f"marked imprecise, used conservatively)")
@@ -471,6 +511,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     app_vals = fields.get("application", [])
     if app_vals and any(a != "any" for a in app_vals):
         imprecise = True
+        unmodelled.append("application")
         notes.append(f"PAN-OS application {[a for a in app_vals if a != 'any']} "
                      f"in {label} not modeled (L7 match — marked imprecise)")
 
@@ -478,6 +519,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     for nk in ("negate-source", "negate-destination"):
         if fields.get(nk, []) and fields[nk][-1].lower() == "yes":
             imprecise = True
+            unmodelled.append(nk)
             if nk == "negate-source":
                 negate_src = True
             else:
@@ -502,6 +544,12 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     if negate_dst:
         dsts, imp_d, unres_d = [_ANY_NET], False, False
     combos, imp_v = _resolve_service(fields.get("service", []), services, label, notes)
+    if "application-default" in fields.get("service", []):
+        unmodelled.append("service application-default")
+    if unmodelled:
+        notes.append(f"PAN-OS rule {label}: not assessed for removal or "
+                     f"reordering: {', '.join(unmodelled)} not modelled")
+    um = ", ".join(unmodelled)
 
     # Imprecision from ANY source other than unresolved src/dst names (zones,
     # application, negate-*, service, an over-approximated address entry) taints
@@ -567,14 +615,14 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
                         raw=_raw(name, action, proto, s, d,
                                  sp if ported else ANY_PORTS,
                                  dp if ported else ANY_PORTS),
-                        acl=acl, line=line))
+                        acl=acl, line=line, unmodelled=um))
         # Trailing opaque ACE covers the unresolved-name remainder.
         seq += 1
         entries.append(ACE(
             seq=seq, action=action, proto="ip",
             src=_ANY_NET, dst=_ANY_NET, imprecise=True,
             raw=f"rule {name}: {action} ip any -> any (unresolved address remainder)",
-            acl=acl, line=line))
+            acl=acl, line=line, unmodelled=um))
         notes.append(
             f"PAN-OS rule {label}: partially resolved address references — "
             f"{n_precise} exact ACE(s) + 1 opaque for unresolved names"
@@ -604,7 +652,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
                     stateful=False, imprecise=imprecise,
                     raw=_raw(name, action, proto, s, d,
                              sp if ported else ANY_PORTS, dp if ported else ANY_PORTS),
-                    acl=acl, line=line))
+                    acl=acl, line=line, unmodelled=um))
     return seq
 
 

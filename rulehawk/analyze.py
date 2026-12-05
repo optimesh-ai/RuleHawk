@@ -184,12 +184,23 @@ _UNION_MSG = {
 }
 
 
+def _nets_overlap(a: ACE, b: ACE) -> bool:
+    """True iff a's and b's address spaces intersect (both dimensions)."""
+    return (a.src.version == b.src.version and a.dst.version == b.dst.version
+            and a.src.overlaps(b.src) and a.dst.overlaps(b.dst))
+
+
 def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
     findings: List[Finding] = []
+    unmodelled = [a for a in aces if a.unmodelled]
     for i, b in enumerate(aces):
         # Shadowing: the first EXACT earlier rule whose space covers b kills b.
-        shadowed = False
-        for a in aces[:i]:
+        # A rule with a match field the frontend does not model takes part in
+        # no remove / reorder advice, as the covered rule or the covering one:
+        # the advice would rest on a field RuleHawk did not read.
+        shadowed = bool(b.unmodelled) or any(
+            a.seq < b.seq and _nets_overlap(a, b) for a in unmodelled)
+        for a in ([] if shadowed else aces[:i]):
             if not covers(a, b):       # covers() already excludes imprecise/stateful a
                 continue
             if a.action == b.action:

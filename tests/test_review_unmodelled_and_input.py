@@ -160,7 +160,8 @@ def test_gate_invalid_policy_shape_is_exit_2(tmp_path, capsys):
     err = capsys.readouterr().err
     assert rc == 2
     assert "Traceback" not in err and "must be a zone name" in err
-    assert json.loads(res.read_text())["verdict"] == "FAIL"
+    rec = json.loads(res.read_text())
+    assert rec["passed"] is False and rec["exit_code"] == 2
 
 
 # --------------------------------------------------------------------------- #
@@ -210,15 +211,22 @@ def test_gate_fail_on_none_exits_0_and_says_not_a_pass(cfg, verdict, tmp_path, c
     assert "advisory mode: not a pass" in md
 
 
-def test_action_advisory_warning_says_not_a_pass():
-    text = open(os.path.join(_ROOT, "action.yml"), encoding="utf-8").read()
-    warn = [ln for ln in text.splitlines() if "::warning title=RuleHawk verdict" in ln]
-    assert warn and all("advisory mode: not a pass" in ln for ln in warn)
+def test_action_job_summary_says_not_a_pass(tmp_path, monkeypatch, capsys):
+    # The composite Action's job summary is the gate's GITHUB_STEP_SUMMARY
+    # write (its Enforce step text is pinned by test_exitcodes_allclear).
+    p = tmp_path / "c.txt"
+    p.write_text("ip access-list extended E\n deny ip any any\n")
+    summ = tmp_path / "step_summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    assert gate.main([str(p), "--fail-on", "none", "-q"]) == 0
+    capsys.readouterr()
+    assert "advisory mode: not a pass" in summ.read_text()
 
 
 def test_quickstart_activates_before_bare_rulehawk():
     text = open(os.path.join(_ROOT, "docs", "quickstart.md"), encoding="utf-8").read()
-    first_bare = re.search(r"(?m)(?:^|`)rulehawk(?:-mcp)? ", text)
+    # A command line in a code block, or a command in the "Run" table column.
+    first_bare = re.search(r"(?m)^rulehawk(?:-mcp)? |\| `rulehawk(?:-mcp)? ", text)
     act = text.find("source ~/.venvs/rulehawk/bin/activate")
     assert first_bare is not None
     assert 0 <= act < first_bare.start()

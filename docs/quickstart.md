@@ -20,6 +20,15 @@ The CLI runs on Python 3.9+; the MCP server needs 3.10+ (on 3.9 pip quietly
 skips the `[mcp]` extra, and `--version` tells you so). To pin a version, add
 `@<commit-sha>` after `RuleHawk` in the URL.
 
+Put the venv on your `PATH` for this terminal:
+
+```
+source ~/.venvs/rulehawk/bin/activate
+```
+
+Commands below that start with a bare `rulehawk` assume this. In a new
+terminal, activate again or use the full path `~/.venvs/rulehawk/bin/rulehawk`.
+
 ## 2. First audit (no file needed)
 
 ```
