@@ -90,7 +90,13 @@ def test_unknown_action_surfaced_not_dropped():
     cfg = ("set rulebase security rules r from any to any source any "
            "destination any application any service any action frobnicate\n")
     aces, notes = parse_panos(cfg)
-    assert aces == []
+    # Kept in place as an opaque, unreadable rule in BOTH address families:
+    # never a witness, never in remove / reorder advice, and later rules are
+    # not read as if it were absent (IPv4 or IPv6).
+    assert len(aces) == 2
+    assert {(a.src.version, a.dst.version) for a in aces} == {(4, 4), (6, 6)}
+    assert all(a.imprecise and a.unmodelled == "action" for a in aces)
+    assert all(a.src.prefixlen == 0 and a.dst.prefixlen == 0 for a in aces)
     assert any("frobnicate" in n for n in notes)
 
 
