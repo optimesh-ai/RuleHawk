@@ -164,8 +164,18 @@ section above. For `must_not_reach` entries:
   finding (first-match semantics are honored).
 - **`segmentation-indeterminate`** (medium) — a rule on the path uses a form
   RuleHawk can't model exactly (a non-contiguous mask, an unresolved object-group,
-  a `neq` operator). RuleHawk **fails closed** and asks you to review, rather than
+  a `neq` operator, a line it could not read), or two lists that may both be on
+  the path disagree. RuleHawk **fails closed** and asks you to review, rather than
   guess "isolated."
+
+A violation or a `connectivity-broken` is only reported from a list that
+filters the flow: in a file that shows interfaces, the list must be bound as a
+packet filter (not only used by vty, SNMP, NAT or a route-map), and a broken
+flow needs the list bound where the flow crosses it, judged from the file's
+own interface subnets. Zones with no address family in common, a list with no
+rule of the flow's address family, a default action the file does not state
+(PAN-OS zone defaults, an iptables chain with no policy) and a file with no
+filtering rule give `connectivity-indeterminate`, never `connectivity-broken`.
 - **`segmentation-unknown`** (info) — no permitted witness flow was found, but
   RuleHawk 0.4.1 does not certify the assertion: reason `fail-closed-stopgap`,
   "this version of RuleHawk never gives an all-clear (PASS), even when it reports no blocking finding (see 'Read this first' in the README)". It is not an isolation claim.

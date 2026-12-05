@@ -756,6 +756,7 @@ def parse_iptables(text: str) -> Tuple[List[ACE], List[str]]:
     policy_lines: Dict[str, int] = {}            # chain -> source line of its `-P`/`:` policy
     table = "filter"                             # iptables-save default before *table
     table_is_filter = True
+    open_filter: Optional[int] = None            # line of a `*filter` not yet COMMITted
     other_tables_noted: set = set()
     # Chains that contain RETURN or NAT targets — their control flow cannot be
     # fully modeled, so any jump TO them must fail closed (stay INDETERMINATE).
@@ -890,12 +891,16 @@ def parse_iptables(text: str) -> Tuple[List[ACE], List[str]]:
         if line.startswith("*"):                 # iptables-save table header
             table = line[1:].strip().split()[0] if len(line) > 1 else "filter"
             table_is_filter = (table == "filter")
+            if table_is_filter:
+                open_filter = lineno
             if not table_is_filter and table not in other_tables_noted:
                 other_tables_noted.add(table)
                 notes.append(f"iptables '{table}' table present — not modeled "
                              f"(filter-space only; review NAT/mangle/raw manually)")
             continue
         if line.upper() == "COMMIT":
+            if table_is_filter:
+                open_filter = None
             continue
 
         if line.startswith(":"):                 # save-form chain + default policy
@@ -1167,6 +1172,8 @@ def parse_iptables(text: str) -> Tuple[List[ACE], List[str]]:
             notes.append(f"iptables base chain {ch} has rules but no explicit default "
                          f"policy in this config — default not modeled (paste the "
                          f"`:{ch} POLICY` line / `-P {ch} ...` to audit the fall-through)")
+            chain_aces = [dataclasses.replace(a, default_known=False)
+                          for a in chain_aces]
         if mixed_family and chain_aces and ch in _BASE_CHAINS:
             # Fail closed for IPv6 in a mixed file (see `mixed_family` above):
             # an opaque, imprecise ::/0 marker makes every IPv6 witness search
@@ -1220,6 +1227,14 @@ def parse_iptables(text: str) -> Tuple[List[ACE], List[str]]:
                      "default policy cannot shadow a FORWARD rule (they remain in "
                      "hygiene/shadow analysis).")
 
+    if open_filter is not None and entries:
+        # iptables-restore applies a table only at its COMMIT; without one the
+        # export is truncated and none of these rules is known to be in force.
+        notes.append(f"iptables-save `*filter` table (line {open_filter}) has no "
+                     f"COMMIT — truncated export; its rules are kept as "
+                     f"indeterminate")
+        entries = [dataclasses.replace(a, imprecise=True) if a.line >= open_filter
+                   else a for a in entries]
     if not entries and not notes:
         notes.append("no iptables filter-table rules found "
                      "(only the `filter` table is modeled).")

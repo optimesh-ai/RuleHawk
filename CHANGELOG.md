@@ -26,6 +26,31 @@ cannot read, now give a one-line diagnostic and exit 2 (invalid input) from
 never exit 1. `rulehawk FILE --json` prints `{"status": "invalid_input", ...}`.
 An inverted AWS port range is widened to any port and marked imprecise.
 
+### A policy finding needs a list that filters the flow
+
+`segmentation-violation`, `connectivity-broken` and FAILED evidence now need
+their prerequisites; otherwise the answer is indeterminate (exit 3):
+
+- Cisco IOS/ASA/NX-OS/EOS and Junos files that show interfaces, bindings or
+  other uses of a list: a list bound nowhere, or used only by vty
+  `access-class`, SNMP, NAT, a route-map or a class-map, or a Junos filter on
+  lo0, is audited for hygiene only, with a note. Placement uses the file's
+  connected subnets: a binding on the wrong interface or in the wrong
+  direction does not apply; a leak must be permitted by every list that may
+  be on the path; an outage must come from a list known to be on it.
+- PAN-OS traffic that matches no rule, and an iptables base chain with rules
+  but no policy, have no known default: no outage is reported from the fall
+  through.
+- A flow whose zones have no address family in common, or a list with no rule
+  of the flow's family (ASA 9.x and PAN-OS `any` covers IPv6), gives no outage.
+- An IOS numbered `access-list N permit ...` line reads its masks as
+  wildcards (`192.0.2.128 255.255.255.0` fixes the last octet).
+- A PAN-OS rule with no or an unknown action, an unreadable line inside an
+  IOS named list, and an iptables-save `*filter` table without `COMMIT` are
+  kept as indeterminate rules, never skipped.
+- No transit rule read at all: `connectivity-indeterminate`, not
+  `connectivity-broken`.
+
 ### Advisory mode says it is not a pass
 
 Under `--fail-on none` the gate's summary, PR comment and console now say

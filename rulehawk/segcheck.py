@@ -37,6 +37,7 @@ from . import allclear
 from .analyze import STOPGAP_MESSAGE, Finding, stopgap_reasons
 from .model import (ACE, ANY_PORTS, _ICMP_PROTOS, _IPNet, _PORTED,
                     _WILDCARD_PROTO, PortRange)
+from .binding import path_state
 from .parse import _PROTO_NUM
 
 # Protocols an assertion may name. Derived from what the engine can actually
@@ -275,10 +276,44 @@ def _search(aces: List[ACE], i0: int, probe: str, rect0, budget: _Budget,
         else:
             fell_through = True           # ran off the end of the ACL
         if fell_through and want == "deny":
-            # This rectangle reached the implicit default-deny uncovered by any
-            # permit — a genuine hole in the required flow.
+            # This rectangle reached the end of the list uncovered by any
+            # permit: a genuine hole in the required flow when the list's
+            # fall-through is a known deny; when it is not known (PAN-OS zone
+            # defaults, an iptables chain with no policy) it is undecided.
+            if aces and not aces[0].default_known:
+                return ("indeterminate", rect, _DEFAULT)
             return ("deny", rect, None)
     return None
+
+
+# `_search` puts this in the rule slot of an indeterminate result when the
+# list's fall-through action is unknown.
+_DEFAULT = "default"
+_WHY_DEFAULT = ("a packet no rule matches gets a default action this file "
+                "does not state (PAN-OS intrazone/interzone defaults, or an "
+                "iptables chain with no policy)")
+
+
+def _family_ok(aces: List[ACE], net: _IPNet) -> bool:
+    """Does the list carry any rule of `net`'s address family? A list with
+    none says nothing about that family: an IPv4 interface ACL does not filter
+    IPv6, while ASA 9.x and PAN-OS `any` covers both, and the frontends model
+    `any` as IPv4 only."""
+    return any(a.src.version == net.version for a in aces)
+
+
+def _contexts(by_acl: Dict[str, List[ACE]], sa: _IPNet, db: _IPNet):
+    """[(name, aces, state)] for the lists that may filter sa -> db, state
+    "applies" | "maybe" (see binding.path_state); and whether the file shows
+    bindings at all ("bound" mode: lists compose along the path)."""
+    out, bound = [], False
+    for name, acl_aces in by_acl.items():
+        applied = acl_aces[0].applied
+        bound = bound or applied is not None
+        st = path_state(applied, sa, db)
+        if st != "no":
+            out.append((name, acl_aces, st))
+    return out, bound
 
 
 def _policy_error(rule_id: str, msg: str, fix: str) -> Finding:
@@ -507,8 +542,16 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                         line=rule.line,
                         verdict=allclear.emit(allclear.PASS), reasons=stopgap_reasons()))
                 elif kind == "indeterminate":
-                    rule, acl_name = info
-                    if rule is not None:
+                    rule, acl_name, why = info
+                    if why:
+                        findings.append(Finding(
+                            label if rule is None else f"{rule.acl}:{rule.seq}",
+                            "connectivity-indeterminate", "medium",
+                            f"Cannot prove {sname} is able to reach {dname}, nor "
+                            f"that it is cut off — {why}; review manually.",
+                            "" if rule is None else rule.raw,
+                            fix="check where this flow is filtered on the device"))
+                    elif rule is not None:
                         findings.append(Finding(
                             f"{rule.acl}:{rule.seq}",
                             "connectivity-indeterminate", "medium",
@@ -572,8 +615,14 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                            "proto": proto, "ports": assertion.get("ports")}))
                 continue
             if indet:
-                sub, rule, acl_name = indet
-                if rule is not None:
+                sub, rule, acl_name, why = indet
+                if why:
+                    findings.append(Finding(
+                        label, "segmentation-indeterminate", "medium",
+                        f"Cannot prove {sname} is isolated from {dname}, nor "
+                        f"that it is not — {why}; review manually.", "",
+                        fix="check where this flow is filtered on the device"))
+                elif rule is not None:
                     findings.append(Finding(
                         f"{rule.acl}:{rule.seq}",
                         "segmentation-indeterminate", "medium",
@@ -639,23 +688,46 @@ def _probe_space(aces: List[ACE], by_acl: Dict[str, List[ACE]],
     indet = None
     for sa in sa_nets:
         for db in db_nets:
+            if sa.version != db.version:
+                continue          # no packet has an IPv4 source and IPv6 destination
+            ctx, bound = _contexts(by_acl, sa, db)
             for port in ports:
                 for probe in probes:
                     dpr = (PortRange(port, port)
                            if port is not None and probe in _PORTED
                            else ANY_PORTS)
                     rect = (sa, db, ANY_PORTS, dpr, _IT_ANY)
-                    for acl_name, acl_aces in by_acl.items():
+                    for acl_name, acl_aces, _st in ctx:
                         res = _search(acl_aces, 0, probe, rect,
                                       _Budget(_MAX_VISITS))
                         if res is None:
                             continue
                         kind, sub, rule = res
                         if kind == "permit":
-                            return (sub, rule, probe, port), indet
+                            # Bound lists compose along the path: the leak is
+                            # definite only if every other list that may be on
+                            # it permits the whole witness region too.
+                            other = [n for n, oa, _ in ctx if n != acl_name and _search(
+                                oa, 0, probe, sub, _Budget(_MAX_VISITS),
+                                want="deny") is not None] if bound else []
+                            if not other:
+                                return (sub, rule, probe, port), indet
+                            if indet is None:
+                                indet = (sub, None, acl_name, (
+                                    f"list {acl_name} permits {_witness_str(sub, probe, port)} "
+                                    f"but {', '.join(other)}, which may filter the same "
+                                    f"path, does not permit all of it"))
+                            continue
                         if indet is None:
-                            indet = (sub, rule, acl_name)
+                            indet = _indet(sub, rule, acl_name)
     return None, indet
+
+
+def _indet(sub, rule, acl_name):
+    """(sub, rule_or_None, acl_name, why_or_None) for an undecided slice."""
+    if rule == _DEFAULT:
+        return (sub, None, acl_name, f"in list {acl_name}, {_WHY_DEFAULT}")
+    return (sub, rule, acl_name, None)
 
 
 def _reach_probes(aces: List[ACE], proto: str, ports: List[Optional[int]]):
@@ -672,64 +744,104 @@ def _reach_probes(aces: List[ACE], proto: str, ports: List[Optional[int]]):
 def _prove_reach(aces: List[ACE], by_acl: Dict[str, List[ACE]],
                  sa_nets: List[_IPNet], db_nets: List[_IPNet],
                  proto: str, ports: List[Optional[int]]):
-    """EXHAUSTIVELY prove a must_reach flow. Connectivity-ok requires that some
-    transit context permits the ENTIRE flow space (every src-subnet x
-    dst-subnet x port) with NO denied hole — a permit covering only part of a
-    zone leaves the rest as a reported hole (the false-ok this guards). Returns:
+    """EXHAUSTIVELY prove a must_reach flow. Returns:
       ("ok",            (rule, witness-string))
-      ("indeterminate", (rule_or_None, acl_name))
+      ("indeterminate", (rule_or_None, acl_name, why_or_None))
       ("broken",        (hole_src, hole_dst, hole_port, probe))
-    Preference order: ok > indeterminate > broken. A single scoped context (the
-    documented usage — one policy per config that owns the path) has no
-    ambiguity; with several transit contexts, ANY fully-permitting one proves an
-    open path (mirrors how must_not_reach treats any permitting context as a
-    leak)."""
+
+    A bare ruleset (no binding information): connectivity-ok requires that
+    some context permits the ENTIRE flow space (every src-subnet x dst-subnet
+    x port) with no denied hole; preference ok > indeterminate > broken, as
+    each list is its own context. A file with bindings: the lists that may be
+    on the path compose, so a hole in a list known to apply (binding.py) is a
+    definite break, a hole in one that only may apply is undecided, and the
+    flow is open only if every such list permits all of it.
+
+    Never broken without a list that decides the hole: no transit list at all,
+    no list bound where it governs the flow, zones with no address family in
+    common, or a list with no rule of the flow's family are all undecided."""
     probes = _reach_probes(aces, proto, ports)
     combos = [(sa, db, port, probe) for sa in sa_nets for db in db_nets
               for port in ports for probe in probes]
-    best_indet = None       # (rule_or_None, acl_name)
+    pairs = [c for c in combos if c[0].version == c[1].version]
+    if not pairs:
+        return ("indeterminate", (None, "policy", "the two zones have no "
+                                  "address family in common, so no packet "
+                                  "matches this flow"))
+    if not by_acl:
+        return ("indeterminate", (None, "config", "no rule that filters "
+                                  "forwarded traffic was read from this file"))
+    bound = any(a[0].applied is not None for a in by_acl.values())
+    best_indet = None       # (rule_or_None, acl_name, why)
     first_hole = None       # (src, dst, port, probe)
     witness = None          # from any clean combo, for the ok message
-    for acl_name, acl_aces in by_acl.items():
-        ctx_hole = None
-        ctx_indet = None
-        for sa, db, port, probe in combos:
-            dpr = (PortRange(port, port)
-                   if port is not None and probe in _PORTED else ANY_PORTS)
-            rect = (sa, db, ANY_PORTS, dpr, _IT_ANY)
-            res = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS),
-                          want="deny")
-            if res is None:            # this combo fully permitted in this ctx
-                if witness is None:
-                    # find the permitting rule for the witness message
-                    p = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS))
-                    if p and p[0] == "permit":
-                        _, sub, rule = p
-                        witness = (rule, _witness_str(sub, probe, port))
-                continue
-            kind, sub, rule = res
-            if kind == "indeterminate":
-                if ctx_indet is None:
-                    ctx_indet = (rule, acl_name)
-                continue
-            # a denied hole in this context
-            ctx_hole = (_witness_host(sub[0]), _witness_host(sub[1]),
-                        port, probe)
-            break
-        if ctx_hole is None and ctx_indet is None:
-            # this context permits the WHOLE flow -> proven reachable
-            if witness is not None:
+
+    def search(acl_name, acl_aces, sa, db, port, probe):
+        """None (all permitted) | ("hole", info) | ("indet", info)."""
+        nonlocal witness
+        dpr = (PortRange(port, port)
+               if port is not None and probe in _PORTED else ANY_PORTS)
+        rect = (sa, db, ANY_PORTS, dpr, _IT_ANY)
+        res = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS), want="deny")
+        if res is None:
+            if witness is None:
+                p = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS))
+                if p and p[0] == "permit":
+                    witness = (p[2], _witness_str(p[1], probe, port))
+            return None
+        kind, sub, rule = res
+        if kind == "indeterminate":
+            return ("indet", _indet(sub, rule, acl_name)[1:])
+        if not _family_ok(acl_aces, sa):
+            return ("indet", (None, acl_name, (
+                f"list {acl_name} has no IPv{sa.version} rule, and how it "
+                f"treats IPv{sa.version} traffic is not modelled")))
+        return ("hole", (_witness_host(sub[0]), _witness_host(sub[1]), port, probe))
+
+    if not bound:
+        for acl_name, acl_aces in by_acl.items():
+            ctx_hole = ctx_indet = None
+            for sa, db, port, probe in pairs:
+                r = search(acl_name, acl_aces, sa, db, port, probe)
+                if r is None:
+                    continue
+                if r[0] == "indet":
+                    ctx_indet = ctx_indet or r[1]
+                    continue
+                ctx_hole = r[1]
+                break
+            if ctx_hole is None and ctx_indet is None and witness is not None:
                 return ("ok", witness)
-        if ctx_indet is not None and best_indet is None:
-            best_indet = ctx_indet
-        if ctx_hole is not None and first_hole is None:
-            first_hole = ctx_hole
-    if best_indet is not None:
-        return ("indeterminate", best_indet)
+            best_indet = best_indet or ctx_indet
+            first_hole = first_hole or ctx_hole
+        if best_indet is not None or first_hole is None:
+            return ("indeterminate", best_indet or (None, "config", (
+                "no list in this file decides this flow")))
+        return ("broken", first_hole)
+
+    for sa, db, port, probe in pairs:
+        ctx, _ = _contexts(by_acl, sa, db)
+        if not ctx:
+            best_indet = best_indet or (None, "config", (
+                f"no list in this file is bound where it filters "
+                f"{_witness_host(sa)} -> {_witness_host(db)}"))
+        for acl_name, acl_aces, st in ctx:
+            r = search(acl_name, acl_aces, sa, db, port, probe)
+            if r is None:
+                continue
+            if r[0] == "hole" and st == "applies":
+                first_hole = first_hole or r[1]
+            elif r[0] == "hole":
+                best_indet = best_indet or (None, acl_name, (
+                    f"list {acl_name} drops part of the flow but may not be on "
+                    f"its path"))
+            else:
+                best_indet = best_indet or r[1]
     if first_hole is not None:
         return ("broken", first_hole)
-    # No context had a hole or indeterminate, yet none was recorded clean with a
-    # witness (e.g. an empty ruleset) — the flow is not permitted anywhere.
-    sa, db = sa_nets[0], db_nets[0]
-    return ("broken", (_witness_host(sa), _witness_host(db),
-                       ports[0], probes[0]))
+    if best_indet is not None:
+        return ("indeterminate", best_indet)
+    if witness is not None:
+        return ("ok", witness)
+    return ("indeterminate", (None, "config", "no list in this file decides "
+                              "this flow"))

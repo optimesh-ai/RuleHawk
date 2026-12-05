@@ -121,6 +121,18 @@ class ACE:
     # takes part in no remove / reorder advice, as the covering rule OR the
     # covered one (analyze skips it); a field that narrows the match also sets
     # `imprecise`, so the rule never decides a policy search either.
+    applied: Optional[tuple] = None   # where this rule's list filters packets,
+    # set by frontends that read interface bindings (see binding.py). None:
+    # the file shows no binding information (a bare ruleset), so the list is
+    # searched as its own context. Otherwise (bindings, interfaces): bindings
+    # is a tuple of (interface, direction) with direction "in" | "out" |
+    # "global" | "any" (bound somewhere RuleHawk cannot place), () when the
+    # list filters no forwarded packet in this file (unbound, or only used by
+    # vty / SNMP / NAT / route-map); interfaces is ((name, (net, ...)), ...).
+    default_known: bool = True        # False when the list's fall-through
+    # action is not known (PAN-OS intrazone / interzone defaults, an iptables
+    # base chain with no policy in the file): a packet that matches no rule
+    # is then neither permitted nor dropped by the model.
 
     @property
     def src_any(self) -> bool:

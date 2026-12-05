@@ -57,6 +57,7 @@ form) is SURFACED as a parse note.
 
 from __future__ import annotations
 
+import dataclasses
 import ipaddress
 import re
 import shlex
@@ -467,12 +468,20 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
         return seq
 
     act_vals = fields.get("action", [])
-    if not act_vals:
-        notes.append(f"PAN-OS rule {label} has no action — skipped")
-        return seq
-    action = _ACTION.get(act_vals[-1].lower())
+    action = _ACTION.get(act_vals[-1].lower()) if act_vals else None
     if action is None:
-        notes.append(f"unmodeled PAN-OS action '{act_vals[-1]}' in {label} — skipped")
+        # A rule whose action is missing (a partial export) or unknown is
+        # still a rule on the device: keep an opaque stand-in in its place,
+        # so no search reads past it as if it were absent.
+        notes.append(f"PAN-OS rule {label} has "
+                     + (f"unmodeled action '{act_vals[-1]}'" if act_vals
+                        else "no action")
+                     + " — kept as an unreadable rule (indeterminate)")
+        seq += 1
+        entries.append(ACE(seq=seq, action="deny", proto="ip", src=_ANY_NET,
+                           dst=_ANY_NET, imprecise=True,
+                           raw=f"rule {name}: action unreadable", acl=acl,
+                           line=line, unmodelled="action"))
         return seq
 
     imprecise = False
@@ -760,6 +769,9 @@ def parse_panos(text: str) -> Tuple[List[ACE], List[str]]:
             seq = _build_rule(key[2], rules[key], seq, addresses, addr_groups,
                               services, entries, notes, rule_lines.get(key, 0), acl)
 
+    # Traffic no rule matches gets intrazone-default (allow) or
+    # interzone-default (deny), which depend on zones RuleHawk does not model.
+    entries = [dataclasses.replace(a, default_known=False) for a in entries]
     if not entries and re.search(r"<\s*(?:rulebase|security|entry)\b", text):
         notes.append("PAN-OS XML config detected but not yet supported — export "
                      "the set-format (`set cli config-output-format set`) to audit it.")

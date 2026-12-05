@@ -2923,29 +2923,31 @@
      }
     ],
     "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
    }
   ],
   "findings": [
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "CORP->DMZ/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "DMZ->PCI/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
    {
     "cited": "",
     "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)",
@@ -2956,35 +2958,11 @@
     "rule_id": "ACL_SEGCHECK:1",
     "severity": "critical",
     "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
-    "witness": ""
-   },
-   {
-    "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
-    "witness": ""
    }
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -2996,18 +2974,18 @@
     "ruleId": "segmentation-violation"
    },
    {
-    "fp": "4f4ff0d7b96530d13d498cb6636f50a1",
-    "level": "error",
+    "fp": "bc925d90025365d9efcceb2afc7f1f41",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "e14b18b76302b94504bcafa6fe7e1f53",
-    "level": "error",
+    "fp": "27b4f4a384e48ee6ee13f378a8055a6f",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -3120,29 +3098,31 @@
      }
     ],
     "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
    }
   ],
   "findings": [
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "CORP->DMZ/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "DMZ->PCI/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
    {
     "cited": "",
     "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)",
@@ -3153,35 +3133,11 @@
     "rule_id": "ACL_SEGCHECK:1",
     "severity": "critical",
     "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
-    "witness": ""
-   },
-   {
-    "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
-    "witness": ""
    }
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -3193,18 +3149,18 @@
     "ruleId": "segmentation-violation"
    },
    {
-    "fp": "2358b2ab0d44252d14c93b600e453353",
-    "level": "error",
+    "fp": "80c06b5edcb5e073347d44f3913989b6",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "8b1124ba6d55b275f491fac0ba8256a0",
-    "level": "error",
+    "fp": "fca1f78c6ea501637c54c0849d6bce04",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -3317,29 +3273,31 @@
      }
     ],
     "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
    }
   ],
   "findings": [
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "CORP->DMZ/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "DMZ->PCI/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
    {
     "cited": "",
     "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)",
@@ -3350,35 +3308,11 @@
     "rule_id": "ACL_SEGCHECK:1",
     "severity": "critical",
     "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
-    "witness": ""
-   },
-   {
-    "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
-    "witness": ""
    }
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -3390,18 +3324,18 @@
     "ruleId": "segmentation-violation"
    },
    {
-    "fp": "101b87c59a78ee35977dce0218e27740",
-    "level": "error",
+    "fp": "54494827464a039b5fcadc309045eccc",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "91272dd3f923c25302c846a990ac3818",
-    "level": "error",
+    "fp": "a6d3b7ba346f0b90319eb4c162d84ca1",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -3514,29 +3448,31 @@
      }
     ],
     "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
    }
   ],
   "findings": [
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "CORP->DMZ/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "DMZ->PCI/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
    {
     "cited": "",
     "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)",
@@ -3547,35 +3483,11 @@
     "rule_id": "ACL_SEGCHECK:1",
     "severity": "critical",
     "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
-    "witness": ""
-   },
-   {
-    "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
-    "witness": ""
    }
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -3587,18 +3499,18 @@
     "ruleId": "segmentation-violation"
    },
    {
-    "fp": "b811df6b10b07456a707bf9a3d0b3794",
-    "level": "error",
+    "fp": "2062972ad7f6bd5427cab9ba37ba91c3",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "fc5f48684d6c5eb80afadc778e57d1f8",
-    "level": "error",
+    "fp": "063662ed3b330b5e9a304c47267bf058",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -3711,29 +3623,31 @@
      }
     ],
     "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
    }
   ],
   "findings": [
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "CORP->DMZ/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
+   {
+    "cited": "",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
+    "line": 0,
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.",
+    "rule": "",
+    "rule_id": "DMZ->PCI/tcp",
+    "severity": "medium",
+    "witness": ""
+   },
    {
     "cited": "",
     "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)",
@@ -3744,35 +3658,11 @@
     "rule_id": "ACL_SEGCHECK:1",
     "severity": "critical",
     "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
-    "witness": ""
-   },
-   {
-    "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
-    "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-    "rule": "",
-    "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
-    "witness": ""
    }
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 22)\", \"kind\": \"segmentation-violation\", \"line\": 22, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -3784,18 +3674,18 @@
     "ruleId": "segmentation-violation"
    },
    {
-    "fp": "c2aeba2cb14ec42ab3ccc532e9c6e754",
-    "level": "error",
+    "fp": "1ab8685534a62ba9292a1374dfa8abbb",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "0238704c3c419044bee1be3e56cb2638",
-    "level": "error",
+    "fp": "7598da709dcd6e3fb471d3853a455444",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 list ACL_SEGCHECK drops part of the flow but may not be on its path; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -3810,189 +3700,70 @@
   "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r1.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "samples/policy.json",
-  "sarif_results": [
-   {
-    "fp": "5160253c164ac8f9b18de6efe82e402b",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r1.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "scripts/corpus/policy_corp_pci.json",
-  "sarif_results": [
-   {
-    "fp": "5160253c164ac8f9b18de6efe82e402b",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r1.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
+  "failed_claims": [],
   "findings": [
    {
     "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.",
     "rule": "",
     "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    },
    {
     "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.",
     "rule": "",
     "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    }
   ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
-  ],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "must_reach",
   "sarif_results": [
    {
-    "fp": "5160253c164ac8f9b18de6efe82e402b",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
+    "fp": "a86ed746a1818b95eada4dab428691e5",
+    "level": "warning",
+    "line": 1,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "d63a67e1824a1291c68f7ef27bac6779",
-    "level": "error",
+    "fp": "415b69977d54d3d3851ee19fa5eb1ca5",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
-   },
-   {
-    "fp": "99a940e748eb3d5dc6d77e2d7e6af90c",
-    "level": "error",
-    "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -4007,189 +3778,70 @@
   "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r2.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "samples/policy.json",
-  "sarif_results": [
-   {
-    "fp": "b7a932f39a5edd9f8f0e7e3761edee64",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r2.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "scripts/corpus/policy_corp_pci.json",
-  "sarif_results": [
-   {
-    "fp": "b7a932f39a5edd9f8f0e7e3761edee64",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r2.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
+  "failed_claims": [],
   "findings": [
    {
     "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.",
     "rule": "",
     "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    },
    {
     "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.",
     "rule": "",
     "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    }
   ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
-  ],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "must_reach",
   "sarif_results": [
    {
-    "fp": "b7a932f39a5edd9f8f0e7e3761edee64",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
+    "fp": "842c3d3082d5c80149f914045e3bc7f4",
+    "level": "warning",
+    "line": 1,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "fbb158197f901e379a09121cd3d7c7d3",
-    "level": "error",
+    "fp": "215a39fdd6f114e40fe7c7dda60d04e3",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
-   },
-   {
-    "fp": "5d50c3a4a8aa0d61ff40728b0524bca7",
-    "level": "error",
-    "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -4204,189 +3856,70 @@
   "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r3.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "samples/policy.json",
-  "sarif_results": [
-   {
-    "fp": "2eaf8a648e5b5622d8ac77f2e654767b",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r3.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "scripts/corpus/policy_corp_pci.json",
-  "sarif_results": [
-   {
-    "fp": "2eaf8a648e5b5622d8ac77f2e654767b",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r3.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
+  "failed_claims": [],
   "findings": [
    {
     "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.",
     "rule": "",
     "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    },
    {
     "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.",
     "rule": "",
     "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    }
   ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
-  ],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "must_reach",
   "sarif_results": [
    {
-    "fp": "2eaf8a648e5b5622d8ac77f2e654767b",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
+    "fp": "d25da41c78169d9f5e91f7d0a896f467",
+    "level": "warning",
+    "line": 1,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "88915edd4cf0c004f9f35bce5e6c4d74",
-    "level": "error",
+    "fp": "d8aded013ed966e70b10eddd8bebf5e3",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
-   },
-   {
-    "fp": "723772e8b3c03fbd49c9452ffff0ef59",
-    "level": "error",
-    "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -4401,189 +3934,70 @@
   "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r4.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "samples/policy.json",
-  "sarif_results": [
-   {
-    "fp": "c2160587f337db81df2a3eaf4dea685e",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r4.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "scripts/corpus/policy_corp_pci.json",
-  "sarif_results": [
-   {
-    "fp": "c2160587f337db81df2a3eaf4dea685e",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r4.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
+  "failed_claims": [],
   "findings": [
    {
     "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.",
     "rule": "",
     "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    },
    {
     "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.",
     "rule": "",
     "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    }
   ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
-  ],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "must_reach",
   "sarif_results": [
    {
-    "fp": "c2160587f337db81df2a3eaf4dea685e",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
+    "fp": "78799774e2208915869a5afc5e659455",
+    "level": "warning",
+    "line": 1,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "fe47185122a131f8bb789e6a17099754",
-    "level": "error",
+    "fp": "3c7dba9bd0106f6124db1b6ec78272bb",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
-   },
-   {
-    "fp": "862da15565c24d59a1bfbeb42101a7ec",
-    "level": "error",
-    "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },
@@ -4598,189 +4012,70 @@
   "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r5.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "samples/policy.json",
-  "sarif_results": [
-   {
-    "fp": "b59a8ad97f289bef6de2529c4b627a61",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r5.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
-  "findings": [
-   {
-    "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   }
-  ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}"
-  ],
+  "failed_claims": [],
+  "findings": [],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "scripts/corpus/policy_corp_pci.json",
-  "sarif_results": [
-   {
-    "fp": "b59a8ad97f289bef6de2529c4b627a61",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
-   }
-  ]
+  "sarif_results": []
  },
  {
-  "cli_exit": 1,
+  "cli_exit": 3,
   "config": "scripts/corpus/ten_router_acl/isle-r5.cfg",
-  "failed_claims": [
-   {
-    "claim": "CORP cannot reach PCI on tcp/445,3389,22",
-    "failed_on": [
-     {
-      "detail": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-      "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "CORP must reach DMZ on tcp/443",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   },
-   {
-    "claim": "DMZ must reach PCI on tcp/1433",
-    "failed_on": [
-     {
-      "detail": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
-      "witness": ""
-     }
-    ],
-    "status": "FAILED"
-   }
-  ],
+  "failed_claims": [],
   "findings": [
    {
     "cited": "",
-    "fix": "deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "kind": "segmentation-violation",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.",
-    "rule": "10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445",
-    "rule_id": "ACL_SEGCHECK:1",
-    "severity": "critical",
-    "witness": "10.20.0.1 -> 10.10.0.1:445 (tcp)"
-   },
-   {
-    "cited": "",
-    "fix": "permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.",
     "rule": "",
     "rule_id": "CORP->DMZ/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    },
    {
     "cited": "",
-    "fix": "permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "kind": "connectivity-broken",
+    "fix": "check where this flow is filtered on the device",
+    "kind": "connectivity-indeterminate",
     "line": 0,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.",
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.",
     "rule": "",
     "rule_id": "DMZ->PCI/tcp",
-    "severity": "high",
+    "severity": "medium",
     "witness": ""
    }
   ],
-  "gate_exit_high": 1,
-  "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)\", \"kind\": \"segmentation-violation\", \"line\": 12, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0 0.0.255.255 10.10.0.0 0.0.255.255 eq 445\", \"rule_id\": \"ACL_SEGCHECK:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}"
-  ],
+  "gate_exit_high": 3,
+  "gate_violations": [],
   "policy": "must_reach",
   "sarif_results": [
    {
-    "fp": "b59a8ad97f289bef6de2529c4b627a61",
-    "level": "error",
-    "line": 12,
-    "message": "SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\nWitness packet: 10.20.0.1 -> 10.10.0.1:445 (tcp)\nFix: deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 12)",
-    "ruleId": "segmentation-violation"
+    "fp": "57fb17b55a67dde7507f4c439669bb9c",
+    "level": "warning",
+    "line": 1,
+    "message": "Cannot prove CORP is able to reach DMZ, nor that it is cut off \u2014 no list in this file is bound where it filters 10.20.0.1 -> 203.0.113.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    },
    {
-    "fp": "42c2211aea3a53f5f6f4724c0234fa5b",
-    "level": "error",
+    "fp": "0f9a405a1b89a9428ff0a5afbf0cda9b",
+    "level": "warning",
     "line": 1,
-    "message": "CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
-   },
-   {
-    "fp": "bf00c4fac6b2ee573e70fad25617bec1",
-    "level": "error",
-    "line": 1,
-    "message": "CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \u2014 this part of the deployment flow is dropped at the filter layer.\nFix: permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path",
-    "ruleId": "connectivity-broken"
+    "message": "Cannot prove DMZ is able to reach PCI, nor that it is cut off \u2014 no list in this file is bound where it filters 203.0.113.1 -> 10.10.0.1; review manually.\nFix: check where this flow is filtered on the device",
+    "ruleId": "connectivity-indeterminate"
    }
   ]
  },

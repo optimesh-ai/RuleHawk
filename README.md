@@ -291,12 +291,21 @@ network-wide reachability or change-impact verifier. It reasons about the
 - **NAT is not modeled** — it audits the filter (ACL/policy) layer; verify address
   translation separately (ASA `nat`/`static` are out of scope; the iptables `nat`
   table is surfaced as a note).
-- **No routing/topology** — each config is an independent first-match context, so a
-  `segmentation-violation` means "a ruleset on the path permits the forbidden flow,"
-  not a full end-to-end reachability proof (that needs a forwarding model such as
-  the open-source [Batfish](https://github.com/batfish/batfish)).
-- **L7/identity** (PAN-OS app-ID, source-user), `time-range`, `inactive`, interface
-  bindings, and fragments are over-approximated/treated conservatively and surfaced
+- **No routing/topology** — a `segmentation-violation` means "a ruleset on the
+  path permits the forbidden flow," not a full end-to-end reachability proof
+  (that needs a forwarding model such as the open-source
+  [Batfish](https://github.com/batfish/batfish)).
+- **Interface bindings** (Cisco IOS/ASA/NX-OS/EOS, Junos): when a file shows
+  interfaces, bindings or other uses of a list, a policy finding only comes from
+  a list bound as a packet filter where the flow crosses it, judged from the
+  file's own connected subnets. An unbound list, or one used only by vty, SNMP,
+  NAT or a route-map, is audited for hygiene only. A list bound where the flow
+  may or may not cross it can still show a leak that every such list permits,
+  but an outage it alone causes is indeterminate. A bare list with no
+  interfaces is audited as the filter of the path, as before.
+- **L7/identity** (PAN-OS app-ID, source-user), `time-range`, `inactive`, vendor
+  default actions (PAN-OS zone defaults, an iptables chain with no policy),
+  and fragments are over-approximated/treated conservatively and surfaced
   as notes — RuleHawk errs toward over-reporting and **fails closed**, never toward a
   false "isolated."
 

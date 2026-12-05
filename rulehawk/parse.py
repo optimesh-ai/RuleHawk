@@ -1005,6 +1005,24 @@ _ALIAS_RESERVED = frozenset({"any", "any4", "any6", "host", "object", "object-gr
                              "permit", "deny", "ip", "tcp", "udp", "icmp"})
 
 
+# First words of lines that may sit inside a named list and are not entries
+# (remarks, counters, IOS-XR/NX-OS/EOS block options, `show` residue).
+_ACL_BODY_WORDS = frozenset({
+    "remark", "statistics", "counters", "fragments", "no", "exit", "end",
+    "description", "hardware", "resequence", "default", "evaluate",
+    "ip", "ipv6", "ipv4", "access-list", "extended", "standard", "total",
+    "dynamic", "reflect", "permit", "deny", "service-policy", "match",
+})
+
+
+def _first_word(line: str) -> str:
+    """The first word of an ACL body line, after an optional sequence number."""
+    toks = line.split()
+    if toks and toks[0].isdigit():
+        toks = toks[1:]
+    return toks[0].lower() if toks else ""
+
+
 def parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
     """Parse all ACLs in `text`; return (entries, notes).
 
@@ -1013,9 +1031,12 @@ def parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
     """
     tok = _WILDCARD_ONLY.set(False)
     try:
-        return _parse_acls(text)
+        entries, notes = _parse_acls(text)
     finally:
         _WILDCARD_ONLY.reset(tok)
+    from .binding import apply, ios_bindings
+    info = ios_bindings(text, {a.acl for a in entries})
+    return apply(entries, info, notes), notes
 
 
 def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
@@ -1030,6 +1051,7 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
     cur_v6 = cur_std = False                 # family/kind of the current named ACL
     seq = 0
     in_other = False                         # inside a non-filter block (see below)
+    in_acl = False                           # inside a named `ip access-list` block
     for lineno, raw in enumerate(text.splitlines(), 1):
         stripped = raw.strip()
         if not stripped or stripped.startswith("!"):
@@ -1038,6 +1060,7 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
                      stripped)
         if m:
             in_other = False
+            in_acl = True
             _WILDCARD_ONLY.set(True)
             current_acl, seq = m.group(3), 0
             cur_v6 = m.group(1).lower() == "ipv6"
@@ -1058,11 +1081,21 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
             if raw[:1] in (" ", "\t"):
                 continue                     # body line of a non-filter block
             in_other = False
+        if raw[:1] not in (" ", "\t"):
+            in_acl = False                   # a top-level line ends a named list
         line_v6, line_std = cur_v6, cur_std
         m = re.match(r"(?i)^access-list\s+(\S+)\s+(?:line\s+\d+\s+)?(standard\s+)?",
                      stripped)
         if m and re.search(r"(?i)\b(permit|deny)\b", stripped):
-            _WILDCARD_ONLY.set(False)        # flat access-list: auto-detect
+            # Flat access-list: ASA writes `access-list N extended|standard
+            # ...`; a line whose action follows the name directly is IOS
+            # numbered syntax, where a dotted mask is always a wildcard
+            # (`192.0.2.128 255.255.255.0` fixes the LAST octet). Reading it
+            # as a netmask widened the match; as a wildcard it is exact, or
+            # non-contiguous and imprecise.
+            _WILDCARD_ONLY.set(bool(re.match(
+                r"(?i)^access-list\s+\S+\s+(?:line\s+\d+\s+)?(?:permit|deny)\b",
+                stripped)))
             current_acl = m.group(1)
             # Flat `access-list` lines (ASA / IOS numbered) carry their own IPv4
             # context; standard = the explicit keyword, or an IOS standard number.
@@ -1081,6 +1114,16 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
                          f"never a new-flow decision) — verify manually")
             continue
         if not re.search(r"(?i)\b(permit|deny)\b", stripped):
+            if (in_acl and raw[:1] in (" ", "\t")
+                    and _first_word(stripped) not in _ACL_BODY_WORDS):
+                # A line inside a named list that is no entry RuleHawk knows
+                # (e.g. a mistyped `denyy`): the device rejected it or reads
+                # it some other way. Keep an opaque stand-in in its place.
+                notes.append(f"unparsed line in {current_acl} (kept fail-closed): "
+                             f"{stripped}")
+                seq += 1
+                entries.append(_opaque_ace("deny", seq, current_acl, stripped,
+                                           lineno))
             continue
         toks = _entry_tokens(raw.strip())
         if not toks or toks[0].lower() not in _ACTIONS:

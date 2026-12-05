@@ -97,7 +97,10 @@ def test_no_definite_finding_without_its_prerequisites(cfg, policy, capsys):
     rc, out = _run(capsys, cfg, policy, "--json")
     kinds = _kinds(out)
     assert not set(kinds) & set(_DEFINITE), kinds
-    assert rc == 3
+    # exit 1 only from a hygiene finding (pan-ipv6-any's permit-any-any)
+    hygiene = [f for f in json.loads(out)["findings"]
+               if f["severity"] in ("critical", "high")]
+    assert rc == (1 if hygiene else 3)
 
 
 def test_zero_rules_exit_2_without_an_invented_outage(capsys):
@@ -122,3 +125,11 @@ def test_governing_filter_still_gives_a_definite_answer(cfg, policy, kind, capsy
     rc, out = _run(capsys, cfg, policy, "--json")
     assert kind in _kinds(out)
     assert rc == 1
+
+
+def test_hosted_page_loads_the_binding_module():
+    # segcheck imports binding at load time; the hosted page fetches only the
+    # modules it lists.
+    for rel in ("docs/worker.js", "docs/index.html"):
+        text = open(os.path.join(_ROOT, rel), encoding="utf-8").read()
+        assert '"binding"' in text, rel

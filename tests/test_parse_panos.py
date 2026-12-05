@@ -90,7 +90,9 @@ def test_unknown_action_surfaced_not_dropped():
     cfg = ("set rulebase security rules r from any to any source any "
            "destination any application any service any action frobnicate\n")
     aces, notes = parse_panos(cfg)
-    assert aces == []
+    # Kept in place as an opaque, unreadable rule: never a witness, never in
+    # remove / reorder advice, and later rules are not read as if it were absent.
+    assert len(aces) == 1 and aces[0].imprecise and aces[0].unmodelled == "action"
     assert any("frobnicate" in n for n in notes)
 
 
