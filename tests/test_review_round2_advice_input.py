@@ -203,3 +203,18 @@ def test_same_object_name_in_two_vsys_gives_no_removal_advice(capsys):
     rc, d = _run(capsys, _fx("clean-pan-vsys.cfg"), "--policy", _fx("policy-other.json"))
     assert not _advice(d["findings"], 16), _advice(d["findings"], 16)
     assert not any(f["kind"] == "redundant" for f in d["findings"]), d["findings"]
+
+
+def test_aws_each_cidr_permission_is_its_own_native_rule(capsys, tmp_path):
+    # AWS revokes one (protocol, port range, CIDR) at a time, so a duplicate
+    # permission is still redundant, even in single-line (minified) JSON
+    # where every entry sits on line 1.
+    sg = {"SecurityGroups": [{"GroupId": "sg-0123456789abcdef0", "IpPermissions": [
+        {"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443,
+         "IpRanges": [{"CidrIp": "192.0.2.0/24"}]},
+        {"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443,
+         "IpRanges": [{"CidrIp": "192.0.2.0/24"}]}], "IpPermissionsEgress": []}]}
+    p = tmp_path / "sg.json"
+    p.write_text(json.dumps(sg))
+    rc, d = _run(capsys, str(p))
+    assert [f["kind"] for f in d["findings"]].count("redundant") == 1, d["findings"]
