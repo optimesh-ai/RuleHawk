@@ -37,8 +37,12 @@ import pytest
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
 
-from rulehawk import analyze, cli, gate, segcheck  # noqa: E402
-from rulehawk.model import ACE  # noqa: E402
+import importlib  # noqa: E402
+
+from rulehawk import cli, gate  # noqa: E402
+
+# The package exports the analyze() function under the module's name.
+analyze = importlib.import_module("rulehawk.analyze")
 
 _FX = os.path.join(_ROOT, "tests", "fixtures", "outside_review")
 _DEFINITE = ("segmentation-violation", "connectivity-broken")
