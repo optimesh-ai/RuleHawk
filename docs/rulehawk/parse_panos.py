@@ -221,7 +221,8 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
     # the ports the service matches (dropping one false-PASSes a must_not_reach on
     # it). Accumulate each service's definition tokens across lines and parse the
     # UNION once, mirroring the address-group member accumulation above.
-    service_defs: "Dict[str, List[str]]" = {}
+    service_defs: "Dict[str, Dict[str, List[str]]]" = {}   # name -> scope -> toks
+    group_scopes: "Dict[str, Dict[str, List[str]]]" = {}   # name -> scope -> members
     # name -> (first scope, first definition), to spot a name defined with
     # different values in more than one vsys / device-group.
     addr_scope: "Dict[str, Tuple[str, tuple]]" = {}
@@ -290,6 +291,8 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
                     # would model a subset of the group. A group already marked
                     # unresolvable (None) stays unresolvable (superset).
                     members = [t for t in toks[k + 3:] if t not in ("[", "]")]
+                    group_scopes.setdefault(name, {}).setdefault(
+                        " ".join(toks[1:k]), []).extend(members)
                     prev = addr_groups.get(name)
                     if isinstance(prev, list):
                         prev.extend(members)
@@ -307,7 +310,8 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
                 # Concatenate this line's `protocol ... port ...` segment onto any
                 # prior lines for the same service; _parse_service_def then unions
                 # every `port` spec (and keeps a single protocol per service).
-                service_defs.setdefault(name, []).extend(toks[k + 2:])
+                service_defs.setdefault(name, {}).setdefault(
+                    " ".join(toks[1:k]), []).extend(toks[k + 2:])
             continue
         if "service-group" in toks:
             k = toks.index("service-group")
@@ -318,8 +322,26 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
 
     # Parse each service's accumulated definition once (union of all its port
     # members across lines). A user redefinition overrides a same-named builtin.
-    for name, deftoks in service_defs.items():
-        services[name] = _parse_service_def(deftoks, name, notes)
+    # Objects are per vsys / device-group, which RuleHawk does not model: a
+    # name defined differently in more than one scope stays unresolved
+    # (referencing rules imprecise), never the union of the scopes' values.
+    for name, by_scope in service_defs.items():
+        if len({tuple(v) for v in by_scope.values()}) > 1:
+            services[name] = None
+            notes.append(f"PAN-OS service '{name}' is defined differently in "
+                         f"more than one vsys / device-group — per-scope "
+                         f"objects are not modelled (referencing rule imprecise)")
+            continue
+        services[name] = _parse_service_def(next(iter(by_scope.values())),
+                                            name, notes)
+    for name, by_scope in group_scopes.items():
+        if (len({tuple(sorted(v)) for v in by_scope.values()}) > 1
+                and isinstance(addr_groups.get(name), list)):
+            addr_groups[name] = None
+            notes.append(f"PAN-OS address-group '{name}' is defined "
+                         f"differently in more than one vsys / device-group — "
+                         f"per-scope objects are not modelled (referencing "
+                         f"rule imprecise)")
     return addresses, addr_groups, services
 
 

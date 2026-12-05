@@ -274,6 +274,36 @@ def _classify_mask(mask: str) -> Tuple[int, str]:
 _WILDCARD_ONLY: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "_WILDCARD_ONLY", default=False)
 
+# True while parsing an entry of a NAMED flat `access-list NAME ...` (ASA).
+# ASA 9.x has unified ACLs: a literal `any` matches IPv4 AND IPv6 (`any4` /
+# `any6` name one family). IOS numbered lists and `ip access-list` blocks
+# size `any` by the list's own family.
+_UNIFIED_ANY: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "_UNIFIED_ANY", default=False)
+
+
+def _family_pairs(srcs, dsts, s_any: bool, d_any: bool,
+                  proto: Optional[str]) -> List[Tuple[_IPNet, _IPNet]]:
+    """(src, dst) pairs an entry matches. Under ASA unified `any`, a literal
+    `any` takes the family of the other operand, and `any any` is both
+    families (ICMP is IPv4 only, ICMPv6 IPv6 only); elsewhere the operands
+    are used as parsed."""
+    if not (_UNIFIED_ANY.get() and (s_any or d_any)):
+        return [(s, d) for s in srcs for d in dsts]
+
+    def any_of(v):
+        return _ANY6_NET if v == 6 else _ANY_NET
+    if s_any and d_any:
+        fams = [4, 6]
+        if proto == "icmp":
+            fams = [4]
+        elif proto in ("icmpv6", "icmp6", "ipv6-icmp"):
+            fams = [6]
+        return [(any_of(v), any_of(v)) for v in fams]
+    if s_any:
+        return [(any_of(d.version), d) for d in dsts]
+    return [(s, any_of(s.version)) for s in srcs]
+
 
 def _parse_addr(tokens: List[str], i: int, v6: bool = False) -> Tuple[_IPNet, int, bool]:
     """Parse an address operand; return (net, next_i, imprecise). `v6` is the
@@ -840,6 +870,7 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
     if i >= n:
         return None
 
+    s_any = toks[i].lower() == "any"
     srcs, i, imp_s, has_unres_s = _operand_addr(toks, i, defs, v6, partial)
     if srcs is None:
         return None
@@ -859,6 +890,7 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
 
     if i >= n:
         return None
+    d_any = toks[i].lower() == "any"
     dsts, i, imp_d, has_unres_d = _operand_addr(toks, i, defs, v6, partial)
     if dsts is None:
         return None
@@ -944,16 +976,15 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
         # hygiene (they are a true subset of the entry's match).
         m += 1
         aces.append(_opaque_ace(action, m, acl, raw, line))
-    for s in srcs:
-        for d in dsts:
-            for sp in src_ports:
-                for cproto, dp in combos:
-                    m += 1
-                    aces.append(ACE(
-                        seq=m, action=action, proto=cproto, src=s, dst=d,
-                        src_port=sp, dst_port=dp, icmp_type=icmp_type,
-                        stateful=stateful, imprecise=imprecise, raw=raw,
-                        acl=acl, line=line))
+    for s, d in _family_pairs(srcs, dsts, s_any, d_any, proto):
+        for sp in src_ports:
+            for cproto, dp in combos:
+                m += 1
+                aces.append(ACE(
+                    seq=m, action=action, proto=cproto, src=s, dst=d,
+                    src_port=sp, dst_port=dp, icmp_type=icmp_type,
+                    stateful=stateful, imprecise=imprecise, raw=raw,
+                    acl=acl, line=line))
     note = (f"resolved object-group/object reference to {len(aces)} exact "
             f"ACE(s): {raw}")
 
@@ -1043,10 +1074,12 @@ def parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
     never silently dropped.
     """
     tok = _WILDCARD_ONLY.set(False)
+    utok = _UNIFIED_ANY.set(False)
     try:
         entries, notes = _parse_acls(text)
     finally:
         _WILDCARD_ONLY.reset(tok)
+        _UNIFIED_ANY.reset(utok)
     from .binding import apply, ios_bindings
     info = ios_bindings(text, {a.acl for a in entries})
     return apply(entries, info, notes), notes
@@ -1075,6 +1108,7 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
             in_other = False
             in_acl = True
             _WILDCARD_ONLY.set(True)
+            _UNIFIED_ANY.set(False)
             current_acl, seq = m.group(3), 0
             cur_v6 = m.group(1).lower() == "ipv6"
             cur_std = (m.group(2) or "").lower() == "standard"
@@ -1108,6 +1142,8 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
             _WILDCARD_ONLY.set(bool(re.match(
                 r"(?i)^access-list\s+\d+\s+(?:line\s+\d+\s+)?(?:permit|deny)\b",
                 stripped)))
+            # A named flat list is ASA: `any` is both address families.
+            _UNIFIED_ANY.set(not m.group(1).isdigit())
             current_acl = m.group(1)
             # Flat `access-list` lines (ASA / IOS numbered) carry their own IPv4
             # context; standard = the explicit keyword, or an IOS standard number.
@@ -1301,11 +1337,13 @@ def _parse_entry(toks: List[str], seq: int, acl: str, raw: str, line: int = 0,
     ported = proto in ("tcp", "udp")
     i = 2
     extra_sp = extra_dp = 0
+    s_any = toks[i].lower() == "any"
     src, i, imp_s = _parse_addr(toks, i, v6)
     if ported:
         src_ports, i, imp_sp, extra_sp = _parse_port_op(toks, i)
     else:
         src_ports, imp_sp = [ANY_PORTS], False
+    d_any = toks[i].lower() == "any"
     dst, i, imp_d = _parse_addr(toks, i, v6)
     if ported:
         dst_ports, i, imp_dp, extra_dp = _parse_port_op(toks, i)
@@ -1354,13 +1392,14 @@ def _parse_entry(toks: List[str], seq: int, acl: str, raw: str, line: int = 0,
                      f"not dropped): {raw}")
     aces: List[ACE] = []
     n = seq
-    for sp in src_ports:
-        for dp in dst_ports:
-            n += 1
-            aces.append(ACE(seq=n, action=action, proto=proto, src=src, dst=dst,
-                            src_port=sp, dst_port=dp, icmp_type=icmp_type,
-                            stateful=stateful, imprecise=imprecise, raw=raw,
-                            acl=acl, line=line))
+    for s_net, d_net in _family_pairs([src], [dst], s_any, d_any, proto):
+        for sp in src_ports:
+            for dp in dst_ports:
+                n += 1
+                aces.append(ACE(seq=n, action=action, proto=proto, src=s_net,
+                                dst=d_net, src_port=sp, dst_port=dp,
+                                icmp_type=icmp_type, stateful=stateful,
+                                imprecise=imprecise, raw=raw, acl=acl, line=line))
     return aces, notes
 
 

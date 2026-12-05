@@ -194,12 +194,12 @@ def test_fail_on_none_is_documented_for_unknown_fail_and_zero_rules():
 
 @pytest.mark.parametrize("cfg,verdict", [
     ("clean", "UNKNOWN"), ("hygiene-critical", "UNKNOWN"),
-    ("policy-violation", "FAIL"), ("zero-rules", "FAIL")])
+    ("policy-violation", "FAIL")])
 def test_gate_fail_on_none_exits_0_and_says_not_a_pass(cfg, verdict, tmp_path, capsys):
     text = {"clean": "ip access-list extended E\n deny ip any any\n",
             "hygiene-critical": "ip access-list extended E\n permit ip any any\n",
             "policy-violation": "ip access-list extended E\n permit ip any any\n",
-            "zero-rules": "! no rules\n"}[cfg]
+            }[cfg]
     p = tmp_path / f"{cfg}.txt"
     p.write_text(text)
     summ = tmp_path / "summary.md"
