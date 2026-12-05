@@ -180,3 +180,16 @@ def test_ipv6_permit_behind_unreadable_pan_action_is_not_definite(case, policy, 
                    for f in d["findings"]), d["findings"]
     assert not any(f.get("witness") for f in d["findings"]
                    if f["kind"].startswith("segmentation")), d["findings"]
+
+
+def test_combine_reads_an_advisory_malformed_record_as_fail(tmp_path, capsys):
+    # The combined PR comment must show FAIL for that check, not an
+    # "inconsistent" UNKNOWN, and block like any other exit 2.
+    from rulehawk import combine
+    res = tmp_path / "res.json"
+    rc = gate.main([_fx("aws-invalid.json"), "--policy", _fx("policy-iso.json"),
+                    "--fail-on", "none", "--result", str(res), "-q"])
+    capsys.readouterr()
+    assert rc == 2
+    checks = combine.collect([str(res)])
+    assert [c.verdict for c in checks] == ["FAIL"], [c.detail for c in checks]
