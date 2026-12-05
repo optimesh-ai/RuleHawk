@@ -392,12 +392,22 @@ class GateResult:
         return [fr for fr in self.files
                 if fr.status in ("error", "no_rules_parsed")]
 
+    @property
+    def invalid_inputs(self) -> List[FileResult]:
+        """Files that could not be read or are malformed (status "error").
+        These stop the gate with exit 2 in EVERY mode, advisory included: an
+        advisory step must not go green on input RuleHawk could not read."""
+        return [fr for fr in self.files if fr.status == "error"]
+
     def exit_code(self) -> int:
-        """2 a file failed to parse (fail-closed) · 1 finding at/above
-        threshold · 3 UNKNOWN: nothing at the threshold, but the run is not
-        certified (fail-closed stopgap pending soundness review). Never 0 for
-        an enforced run, which would read as a PASS. `--fail-on none` is
-        advisory: it exits 0, and its verdict still says UNKNOWN or FAIL."""
+        """2 a file could not be read or is malformed (every mode) or parsed
+        to zero rules (enforced) · 1 finding at/above threshold · 3 UNKNOWN:
+        nothing at the threshold, but the run is not certified (fail-closed
+        stopgap pending soundness review). Never 0 for an enforced run, which
+        would read as a PASS. `--fail-on none` is advisory: it exits 0 unless
+        an input is malformed, and its verdict still says UNKNOWN or FAIL."""
+        if self.invalid_inputs:
+            return exitcodes.INVALID
         if self.fail_on == "none":
             return exitcodes.ADVISORY
         if self.parse_failures:
@@ -775,7 +785,11 @@ def to_markdown(gate: GateResult, *, title: str = "RuleHawk firewall gate") -> s
     PR comment body (the comment prepends a hidden marker for sticky updates)."""
     counts = gate.counts()
     pf = gate.parse_failures
-    if not gate.enforced:
+    if gate.invalid_inputs and not gate.enforced:
+        verdict = (f"**FAIL (fail-closed)** — {len(gate.invalid_inputs)} "
+                   f"file(s) could not be read or are malformed. The gate "
+                   f"exits 2 in every mode, advisory included.")
+    elif not gate.enforced:
         # Same headline form as the 0.5.0 gate, so `rulehawk combine` reads it.
         verdict = (f"**{gate.verdict} (not enforced)** — advisory mode: not a "
                    f"pass. `fail-on: none` never "
@@ -956,7 +970,8 @@ def _failed_result(label: str, fail_on: str, reason: str) -> str:
           f"stopped before auditing: {reason}\n\n{FOOTER}")
     return json.dumps({
         "schema": RESULT_SCHEMA, "label": label, "job": job, "attempt": attempt,
-        "passed": False, "exit_code": 2, "fail_on": fail_on, "worst": "none",
+        "passed": False, "exit_code": 2, "verdict": "FAIL",
+        "enforced": True, "fail_on": fail_on, "worst": "none",
         "violations": 0, "parse_failures": 0, "markdown": md,
     }, indent=2)
 
@@ -1004,7 +1019,11 @@ def to_console(gate: GateResult) -> str:
     out.append(f"  score {score_txt}   "
                + "  ".join(f"{k}:{counts[k]}" for k in ("critical", "high",
                                                         "medium", "low")))
-    if not gate.enforced:
+    if gate.invalid_inputs and not gate.enforced:
+        out.append(f"  VERDICT: FAIL (exit 2, fail-closed) — "
+                   f"{len(gate.invalid_inputs)} file(s) could not be read or "
+                   f"are malformed (exit 2 in every mode)")
+    elif not gate.enforced:
         out.append(f"  VERDICT: {gate.verdict} (not enforced: --fail-on none, "
                    f"exit 0; advisory mode: not a pass)"
                    + (f" — {STOPGAP_CODE}: {STOPGAP_MESSAGE}"

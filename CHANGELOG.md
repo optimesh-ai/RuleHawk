@@ -25,6 +25,21 @@ cannot read, now give a one-line diagnostic and exit 2 (invalid input) from
 `rulehawk FILE`, `rulehawk gate` and the MCP tools, never a traceback and
 never exit 1. `rulehawk FILE --json` prints `{"status": "invalid_input", ...}`.
 An inverted AWS port range is widened to any port and marked imprecise.
+Malformed input exits 2 from the gate in every mode, advisory
+(`--fail-on none`) included, so an advisory Action step no longer goes green
+on a file RuleHawk could not read; a gate that stops early records verdict
+FAIL. A PAN-OS rule with a missing or unknown action is kept as an
+unreadable rule in IPv4 and IPv6 instead of being skipped.
+
+### Remove / reorder advice only for a whole native rule
+
+A native rule that RuleHawk expands into several entries (a PAN-OS address
+list, an ASA object-group, an iptables multiport match, a Junos term with a
+port list) gets "remove" or "move" advice only when every entry of it is
+matched first by other rules, so removing it changes no packet's outcome.
+A rule only partly shadowed gets no advice: a partly dead permit or deny is
+reported as such, without a fix line, and a partly redundant rule is not
+reported.
 
 ### A policy finding needs a list that filters the flow
 

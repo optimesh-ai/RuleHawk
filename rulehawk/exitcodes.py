@@ -51,7 +51,8 @@ _ROWS: List[Tuple[str, str, str, str, str]] = [
     (f"ACCEPTED ({_RESERVED})", str(ACCEPTED), str(ACCEPTED), str(ACCEPTED),
      "not emitted; any code but 0 fails the step"),
     ("advisory: `gate --fail-on none`, or combine with no enforced check",
-     "n/a", f"{ADVISORY}, with the verdict (UNKNOWN or FAIL) reported",
+     "n/a", f"{ADVISORY}, with the verdict (UNKNOWN or FAIL) reported; "
+     f"{INVALID} on unreadable or malformed input",
      str(ADVISORY), "the step succeeds with a warning naming the verdict"),
     ("`--help`", str(HELP), str(HELP), str(HELP), "n/a"),
 ]
@@ -104,7 +105,8 @@ _HELP = {
                   f"     (fail-closed-stopgap: {_STOPGAP})"),
         (ACCEPTED, _RESERVED),
         (ADVISORY, "only with --fail-on none (advisory; the verdict still says\n"
-                   "     UNKNOWN/FAIL), or --help. PASS is not emitted by this release"),
+                   "     UNKNOWN/FAIL; malformed input still exits 2), or --help.\n"
+                   "     PASS is not emitted by this release"),
     ],
     "combine": [
         (FAIL, "FAIL: an enforced check failed"),
