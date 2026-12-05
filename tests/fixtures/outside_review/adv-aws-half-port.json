@@ -1,0 +1,20 @@
+{
+  "SecurityGroups": [
+    {
+      "GroupId": "sg-0123456789abcdef0",
+      "IpPermissions": [
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 442,
+          
+          "IpRanges": [
+            {
+              "CidrIp": "192.0.2.0/28"
+            }
+          ]
+        }
+      ],
+      "IpPermissionsEgress": []
+    }
+  ]
+}

@@ -88,15 +88,30 @@ def _side_a_junos(model: dict) -> Tuple[Lists, List[str]]:
     return out, sorted(single)
 
 
+_PAN_ANY = [_ANY, "::/0"]
+
+
+def _fam(text: str) -> Optional[int]:
+    try:
+        return ipaddress.ip_network(text, strict=False).version
+    except ValueError:
+        return None
+
+
 def _side_a_panos(model: dict) -> Tuple[Lists, List[str]]:
     objs = _objs(model)
     base = ("rulebase security",)
     groups = []
     for rule in objs.get(base, {"ordered": []})["ordered"]:
         v = objs[base + (rule,)]["values"]
-        groups.append([_entry(_ACTIONS.get(v.get("action")),
-                              _ANY if v.get("source") == "any" else v.get("source", ""),
-                              _ANY if v.get("destination") == "any" else v.get("destination", ""))])
+        # PAN-OS `any` is every address, IPv4 and IPv6; a pair of sides
+        # with no family in common is kept as written.
+        srcs = _PAN_ANY if v.get("source") == "any" else [v.get("source", "")]
+        dsts = _PAN_ANY if v.get("destination") == "any" else [v.get("destination", "")]
+        pairs = [(a, b) for a in srcs for b in dsts if _fam(a) == _fam(b)] or [
+            (a, b) for a in srcs for b in dsts]
+        groups.append(sorted(_entry(_ACTIONS.get(v.get("action")), a, b)
+                             for a, b in pairs))
     single = ["panos-application", "panos-service", "panos-zones"] if groups else []
     return ({"security": groups} if groups else {}), single
 

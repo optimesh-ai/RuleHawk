@@ -1076,9 +1076,12 @@ def parse_junos(text: str) -> Tuple[List[ACE], List[str]]:
     """
     tok = _PREFIX_LISTS.set(_collect_prefix_lists(text))
     try:
-        return _parse_junos(text)
+        entries, notes = _parse_junos(text)
     finally:
         _PREFIX_LISTS.reset(tok)
+    from .binding import apply, junos_bindings
+    info = junos_bindings(text, {a.acl for a in entries})
+    return apply(entries, info, notes), notes
 
 
 def _parse_junos(text: str) -> Tuple[List[ACE], List[str]]:

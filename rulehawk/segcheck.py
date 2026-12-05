@@ -37,6 +37,7 @@ from . import allclear
 from .analyze import STOPGAP_MESSAGE, Finding, stopgap_reasons
 from .model import (ACE, ANY_PORTS, _ICMP_PROTOS, _IPNet, _PORTED,
                     _WILDCARD_PROTO, PortRange)
+from .binding import bind_states, has_ingress_list, pieces, table_of
 from .parse import _PROTO_NUM
 
 # Protocols an assertion may name. Derived from what the engine can actually
@@ -275,9 +276,173 @@ def _search(aces: List[ACE], i0: int, probe: str, rect0, budget: _Budget,
         else:
             fell_through = True           # ran off the end of the ACL
         if fell_through and want == "deny":
-            # This rectangle reached the implicit default-deny uncovered by any
-            # permit — a genuine hole in the required flow.
+            # This rectangle reached the end of the list uncovered by any
+            # permit: a genuine hole in the required flow when the list's
+            # fall-through is a known deny; when it is not known (PAN-OS zone
+            # defaults, an iptables chain with no policy) it is undecided.
+            if aces and not aces[0].default_known:
+                return ("indeterminate", rect, _DEFAULT)
             return ("deny", rect, None)
+    return None
+
+
+# `_search` puts this in the rule slot of an indeterminate result when the
+# list's fall-through action is unknown.
+_DEFAULT = "default"
+_WHY_DEFAULT = ("a packet no rule matches gets a default action this file "
+                "does not state (PAN-OS intrazone/interzone defaults, or an "
+                "iptables chain with no policy)")
+
+
+def _family_ok(aces: List[ACE], net: _IPNet) -> bool:
+    """Does the list carry any rule of `net`'s address family? A list with
+    none says nothing about that family: an IPv4 interface ACL does not filter
+    IPv6. ASA 9.x and PAN-OS `any` covers both and is read as both, so a
+    list with such a rule carries rules of both families."""
+    return any(a.src.version == net.version for a in aces)
+
+
+def _slices(aces: List[ACE], probe: str, rect0, budget: _Budget,
+            ticks: bool = False):
+    """Every slice of `rect0` one first-match pass over `aces` decides, as
+    (kind, sub, rule): kind "permit" | "deny" (rule None: the list's known
+    default deny) | "indeterminate" (an imprecise rule, the list's unknown
+    default (_DEFAULT), or the search budget (None)). With `ticks`, also
+    ("tick", None, None) after every unit of budget spent, so a caller can
+    interleave several searches fairly."""
+    typed = probe in _ICMP_PROTOS
+    stack = [(0, rect0)]
+    while stack:
+        i, rect = stack.pop()
+        decided = False
+        while i < len(aces):
+            if not budget.spend():
+                yield ("indeterminate", rect, None)
+                decided = True
+                break
+            if ticks:
+                yield ("tick", None, None)
+            r = aces[i]
+            i += 1
+            if r.stateful or not _proto_matches(r.proto, probe):
+                continue
+            si, di = _intersect(rect[0], r.src), _intersect(rect[1], r.dst)
+            if si is None or di is None:
+                continue
+            if r.imprecise:
+                # Its ports may be the under-approximated part: the whole
+                # address overlap is undecided; outside it, search on.
+                yield ("indeterminate", (si, di, rect[2], rect[3], rect[4]), r)
+                rest = ([(p, rect[1], rect[2], rect[3], rect[4])
+                         for p in _net_minus(rect[0], r.src)]
+                        + [(si, p, rect[2], rect[3], rect[4])
+                           for p in _net_minus(rect[1], r.dst)])
+            else:
+                spi = _pr_intersect(rect[2], r.src_port)
+                dpi = _pr_intersect(rect[3], r.dst_port)
+                if spi is None or dpi is None:
+                    continue
+                iti = _it_intersect(rect[4], r.icmp_type) if typed else rect[4]
+                if iti is None:
+                    continue
+                yield (r.action, (si, di, spi, dpi, iti), r)
+                rest = _rect_minus(rect, r, typed)
+            if not rest:
+                decided = True
+                break
+            rect = rest[0]
+            for piece in reversed(rest[1:]):
+                stack.append((i, piece))
+        if not decided:
+            if aces and not aces[0].default_known:
+                yield ("indeterminate", rect, _DEFAULT)
+            else:
+                yield ("deny", rect, None)
+
+
+def _compose(chains, probe: str, rect):
+    """A packet in `rect` that every chain permits: (hit, indet). hit is
+    (sub, rule) with the first chain's permitting rule, or None; indet is the
+    first undecided slice (sub, rule, chain name) met on the way, or None.
+
+    Every slice a chain permits starts a search of the next chain at once,
+    and all open searches advance in turn, one unit of the shared budget at
+    a time: a cheap witness is never hidden behind an expensive search of
+    another slice. A search the budget stops yields an undecided slice
+    (rule None), never a silent miss."""
+    from collections import deque
+    budget = _Budget(_MAX_VISITS)
+    indet = None
+    queue = deque([(0, _slices(chains[0][1], probe, rect, budget, True), None)])
+    while queue:
+        k, gen, rule0 = queue.popleft()
+        nxt = next(gen, None)
+        if nxt is None:
+            continue
+        queue.append((k, gen, rule0))
+        kind, sub, rule = nxt
+        if kind in ("tick", "deny"):
+            continue
+        if kind == "indeterminate":
+            if indet is None:
+                indet = (sub, rule, chains[k][0])
+            continue
+        if k + 1 == len(chains):
+            return (sub, rule0 or rule), indet
+        queue.append((k + 1, _slices(chains[k + 1][1], probe, sub, budget, True),
+                      rule0 or rule))
+    return None, indet
+
+
+def _path_chains(by_acl: Dict[str, List[ACE]], ingress, egress, version: int):
+    """(definite, maybe): the first-match chains [(name, aces)] a packet from
+    `ingress` to `egress` (interfaces, None when not placed) passes, split by
+    whether they are known to be on its path. An ASA global list is consulted
+    after the ingress interface's own list and before its implicit deny, so it
+    is appended to that list (or stands alone when the interface has none)."""
+    definite, maybe, glob, in_lists = [], [], [], False
+    for name, acl_aces in by_acl.items():
+        applied = acl_aces[0].applied
+        in_lists = in_lists or has_ingress_list(applied, version)
+        # A list bound both `in` and `out` (ASA, IOS) filters the packet once
+        # per binding that applies: each direction is its own chain.
+        for st, d, is_glob in bind_states(applied, ingress, egress, version):
+            if is_glob and all(n != name for n, _ in glob):
+                glob.append((name, acl_aces))
+            if st == "applies":
+                definite.append((name, acl_aces, d))
+            elif st == "maybe":
+                maybe.append((name, acl_aces, d))
+    if not glob:
+        return ([(n, a) for n, a, _ in definite], [(n, a) for n, a, _ in maybe])
+    gname = "+".join(n for n, _ in glob)
+    gaces = [a for _, ga in glob for a in ga]
+
+    def with_glob(n, a):
+        return (f"{n}+{gname}", list(a) + gaces)
+    d_in = [(n, a) for n, a, d in definite if d == "in"]
+    d_rest = [(n, a) for n, a, d in definite if d != "in"]
+    m_in = [(n, a) for n, a, d in maybe if d == "in"]
+    m_rest = [(n, a) for n, a, d in maybe if d != "in"]
+    if d_in:
+        return [with_glob(n, a) for n, a in d_in] + d_rest, m_rest
+    if ingress is not None or not in_lists:
+        # Placed ingress with no list of its own, or no interface lists at
+        # all: the global list decides alone.
+        return [(gname, gaces)] + d_rest, m_in + m_rest
+    # Ingress not placed: the packet meets some interface list (or none)
+    # before the global one; which one is not known.
+    return d_rest, [with_glob(n, a) for n, a in m_in] + [(gname, gaces)] + m_rest
+
+
+def _bound(by_acl: Dict[str, List[ACE]]) -> bool:
+    return any(a[0].applied is not None for a in by_acl.values())
+
+
+def _file_table(by_acl: Dict[str, List[ACE]]):
+    for acl_aces in by_acl.values():
+        if acl_aces[0].applied is not None:
+            return table_of(acl_aces[0].applied)
     return None
 
 
@@ -464,12 +629,21 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
             if not zones[sname] or not zones[dname]:
                 # A defined-but-EMPTY zone would make the search space empty and
                 # both directions vacuously confident — fail closed instead.
-                findings.append(_policy_error(
-                    label,
-                    f"CANNOT EVALUATE ({sname} {rel} {dname}): zone "
-                    f"{'and '.join(z for z in (sname, dname) if not zones[z])!s} "
-                    f"has no (valid) CIDRs. This assertion was NOT checked.",
-                    "give the zone at least one CIDR"))
+                empty = [z for z in (sname, dname) if not zones[z]]
+                msg = (f"CANNOT EVALUATE ({sname} {rel} {dname}): zone "
+                       f"{' and '.join(empty)} has no (valid) CIDRs. This "
+                       f"assertion was NOT checked.")
+                if any(z in bad_zones for z in empty):
+                    findings.append(_policy_error(
+                        label, msg, "give the zone at least one CIDR"))
+                else:
+                    # An empty zone leaves no packet to search: neither a
+                    # violation nor a pass, so UNKNOWN (never vacuous).
+                    findings.append(Finding(
+                        label, ("connectivity-indeterminate"
+                                if direction == "must_reach"
+                                else "segmentation-indeterminate"),
+                        "medium", msg, "", fix="give the zone at least one CIDR"))
                 continue
 
             # Portless assertions cover EVERY port, so say "on tcp" (any port),
@@ -493,22 +667,26 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                 if kind == "ok":
                     # Fail-closed stopgap: a must_reach the rule search finds
                     # open is reported UNKNOWN, never as proven connectivity.
-                    rule, wit = info
-                    _line_part = f" (line {rule.line})" if rule.line else ""
+                    # An UNKNOWN carries no witness and no claim that the
+                    # flow is permitted.
                     findings.append(Finding(
-                        f"{rule.acl}:{rule.seq}", allclear.emit(allclear.REACH_OK), "info",
+                        label, allclear.emit(allclear.REACH_OK), "info",
                         f"UNKNOWN ({sname} must reach {dname}{scope}): the "
-                        f"ENTIRE flow space is permitted by the parsed rules "
-                        f"— e.g. rule {rule.seq}{_line_part} permits {wit} — "
-                        f"but connectivity is not certified: "
-                        f"{STOPGAP_MESSAGE}.",
-                        rule.raw,
-                        witness=wit,
-                        line=rule.line,
+                        f"rule search found no drop of this flow, but "
+                        f"connectivity is not certified: {STOPGAP_MESSAGE}.",
+                        "",
                         verdict=allclear.emit(allclear.PASS), reasons=stopgap_reasons()))
                 elif kind == "indeterminate":
-                    rule, acl_name = info
-                    if rule is not None:
+                    rule, acl_name, why = info
+                    if why:
+                        findings.append(Finding(
+                            label if rule is None else f"{rule.acl}:{rule.seq}",
+                            "connectivity-indeterminate", "medium",
+                            f"Cannot prove {sname} is able to reach {dname}, nor "
+                            f"that it is cut off — {why}; review manually.",
+                            "" if rule is None else rule.raw,
+                            fix="check where this flow is filtered on the device"))
+                    elif rule is not None:
                         findings.append(Finding(
                             f"{rule.acl}:{rule.seq}",
                             "connectivity-indeterminate", "medium",
@@ -547,7 +725,8 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                                              zones[dname], proto, ports)
 
             if permit_hit:
-                sub, rule, probe, port = permit_hit
+                sub, rule, probe, port = permit_hit[:4]
+                fix_nets = permit_hit[4] if len(permit_hit) > 4 else sub[:2]
                 # The witness must be a REAL packet, concrete in every
                 # dimension the proved sub-rectangle constrains (dst port for a
                 # portless ported assertion, source port, ICMP type).
@@ -564,7 +743,7 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                     f"SEGMENTATION VIOLATION ({sname} must not reach "
                     f"{dname}): the ACL PERMITS {wit} via rule {rule.seq}.",
                     rule.raw,
-                    fix=(f"deny {sub[0]} -> {sub[1]}{_port_part} "
+                    fix=(f"deny {fix_nets[0]} -> {fix_nets[1]}{_port_part} "
                          f"before rule {rule.seq}{_line_part}"),
                     witness=wit,
                     line=rule.line,
@@ -572,8 +751,14 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                            "proto": proto, "ports": assertion.get("ports")}))
                 continue
             if indet:
-                sub, rule, acl_name = indet
-                if rule is not None:
+                sub, rule, acl_name, why = indet
+                if why:
+                    findings.append(Finding(
+                        label, "segmentation-indeterminate", "medium",
+                        f"Cannot prove {sname} is isolated from {dname}, nor "
+                        f"that it is not — {why}; review manually.", "",
+                        fix="check where this flow is filtered on the device"))
+                elif rule is not None:
                     findings.append(Finding(
                         f"{rule.acl}:{rule.seq}",
                         "segmentation-indeterminate", "medium",
@@ -637,25 +822,86 @@ def _probe_space(aces: List[ACE], by_acl: Dict[str, List[ACE]],
             probes = [p for p in probes if p in _PORTED] or ["tcp", "udp"]
 
     indet = None
+    bound = _bound(by_acl)
+    table = _file_table(by_acl)
     for sa in sa_nets:
         for db in db_nets:
+            if sa.version != db.version:
+                continue          # no packet has an IPv4 source and IPv6 destination
             for port in ports:
                 for probe in probes:
                     dpr = (PortRange(port, port)
                            if port is not None and probe in _PORTED
                            else ANY_PORTS)
-                    rect = (sa, db, ANY_PORTS, dpr, _IT_ANY)
-                    for acl_name, acl_aces in by_acl.items():
-                        res = _search(acl_aces, 0, probe, rect,
-                                      _Budget(_MAX_VISITS))
-                        if res is None:
-                            continue
-                        kind, sub, rule = res
-                        if kind == "permit":
-                            return (sub, rule, probe, port), indet
-                        if indet is None:
-                            indet = (sub, rule, acl_name)
+                    if not bound:
+                        # A bare ruleset: each list is its own context.
+                        rect = (sa, db, ANY_PORTS, dpr, _IT_ANY)
+                        for acl_name, acl_aces in by_acl.items():
+                            res = _search(acl_aces, 0, probe, rect,
+                                          _Budget(_MAX_VISITS))
+                            if res is None:
+                                continue
+                            kind, sub, rule = res
+                            if kind == "permit":
+                                return (sub, rule, probe, port), indet
+                            if indet is None:
+                                indet = _indet(sub, rule, acl_name)
+                        continue
+                    hit, ind = _probe_bound(by_acl, table, sa, db, dpr, probe, port)
+                    if hit:
+                        return hit, indet
+                    indet = indet or ind
     return None, indet
+
+
+def _probe_bound(by_acl, table, sa, db, dpr, probe, port):
+    """Isolation search where bindings are known: per placed piece of the
+    source and destination, a leak is definite only when at least one list
+    known to be on the path permits the packet and every list that is or
+    may be on it permits the same packet. (hit, indet) as _probe_space."""
+    indet = None
+    for sp, ing in pieces(sa, table):
+        for dp, egr in pieces(db, table):
+            definite, maybe = _path_chains(by_acl, ing, egr, sa.version)
+            rect = (sp, dp, ANY_PORTS, dpr, _IT_ANY)
+            if not definite:
+                if maybe and indet is None:
+                    hit, ind = _compose(maybe, probe, rect)
+                    if hit:
+                        names = ", ".join(n for n, _ in maybe)
+                        indet = (hit[0], None, maybe[0][0], (
+                            f"list {names} permits "
+                            f"{_witness_str(hit[0], probe, port)}, but the file "
+                            f"does not show that it filters this packet's path"))
+                    elif ind:
+                        indet = _indet(*ind)
+                continue
+            hit, ind = _compose(definite + maybe, probe, rect)
+            if hit:
+                # The witness is from the placed piece; the suggested deny
+                # covers what the permitting rule opens across the zones.
+                rule = hit[1]
+                fix = (_intersect(sa, rule.src) or hit[0][0],
+                       _intersect(db, rule.dst) or hit[0][1])
+                return (hit[0], rule, probe, port, fix), indet
+            if maybe and indet is None:
+                hd, _ = _compose(definite, probe, rect)
+                if hd:
+                    names = ", ".join(n for n, _ in maybe)
+                    indet = (hd[0], None, definite[0][0], (
+                        f"{_witness_str(hd[0], probe, port)} is permitted by "
+                        f"the lists on its path, but {names}, which may filter "
+                        f"the same path, does not permit it"))
+            if ind and indet is None:
+                indet = _indet(*ind)
+    return None, indet
+
+
+def _indet(sub, rule, acl_name):
+    """(sub, rule_or_None, acl_name, why_or_None) for an undecided slice."""
+    if rule == _DEFAULT:
+        return (sub, None, acl_name, f"in list {acl_name}, {_WHY_DEFAULT}")
+    return (sub, rule, acl_name, None)
 
 
 def _reach_probes(aces: List[ACE], proto: str, ports: List[Optional[int]]):
@@ -672,64 +918,119 @@ def _reach_probes(aces: List[ACE], proto: str, ports: List[Optional[int]]):
 def _prove_reach(aces: List[ACE], by_acl: Dict[str, List[ACE]],
                  sa_nets: List[_IPNet], db_nets: List[_IPNet],
                  proto: str, ports: List[Optional[int]]):
-    """EXHAUSTIVELY prove a must_reach flow. Connectivity-ok requires that some
-    transit context permits the ENTIRE flow space (every src-subnet x
-    dst-subnet x port) with NO denied hole — a permit covering only part of a
-    zone leaves the rest as a reported hole (the false-ok this guards). Returns:
+    """EXHAUSTIVELY prove a must_reach flow. Returns:
       ("ok",            (rule, witness-string))
-      ("indeterminate", (rule_or_None, acl_name))
+      ("indeterminate", (rule_or_None, acl_name, why_or_None))
       ("broken",        (hole_src, hole_dst, hole_port, probe))
-    Preference order: ok > indeterminate > broken. A single scoped context (the
-    documented usage — one policy per config that owns the path) has no
-    ambiguity; with several transit contexts, ANY fully-permitting one proves an
-    open path (mirrors how must_not_reach treats any permitting context as a
-    leak)."""
+
+    A bare ruleset (no binding information): connectivity-ok requires that
+    some context permits the ENTIRE flow space (every src-subnet x dst-subnet
+    x port) with no denied hole; preference ok > indeterminate > broken, as
+    each list is its own context. A file with bindings: the lists that may be
+    on the path compose, so a hole in a list known to apply (binding.py) is a
+    definite break, a hole in one that only may apply is undecided, and the
+    flow is open only if every such list permits all of it.
+
+    Never broken without a list that decides the hole: no transit list at all,
+    no list bound where it governs the flow, zones with no address family in
+    common, or a list with no rule of the flow's family are all undecided."""
     probes = _reach_probes(aces, proto, ports)
     combos = [(sa, db, port, probe) for sa in sa_nets for db in db_nets
               for port in ports for probe in probes]
-    best_indet = None       # (rule_or_None, acl_name)
+    pairs = [c for c in combos if c[0].version == c[1].version]
+    if not pairs:
+        return ("indeterminate", (None, "policy", "the two zones have no "
+                                  "address family in common, so no packet "
+                                  "matches this flow"))
+    if not by_acl:
+        return ("indeterminate", (None, "config", "no rule that filters "
+                                  "forwarded traffic was read from this file"))
+    bound = any(a[0].applied is not None for a in by_acl.values())
+    best_indet = None       # (rule_or_None, acl_name, why)
     first_hole = None       # (src, dst, port, probe)
     witness = None          # from any clean combo, for the ok message
-    for acl_name, acl_aces in by_acl.items():
-        ctx_hole = None
-        ctx_indet = None
-        for sa, db, port, probe in combos:
-            dpr = (PortRange(port, port)
-                   if port is not None and probe in _PORTED else ANY_PORTS)
-            rect = (sa, db, ANY_PORTS, dpr, _IT_ANY)
-            res = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS),
-                          want="deny")
-            if res is None:            # this combo fully permitted in this ctx
-                if witness is None:
-                    # find the permitting rule for the witness message
-                    p = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS))
-                    if p and p[0] == "permit":
-                        _, sub, rule = p
-                        witness = (rule, _witness_str(sub, probe, port))
-                continue
-            kind, sub, rule = res
-            if kind == "indeterminate":
-                if ctx_indet is None:
-                    ctx_indet = (rule, acl_name)
-                continue
-            # a denied hole in this context
-            ctx_hole = (_witness_host(sub[0]), _witness_host(sub[1]),
-                        port, probe)
-            break
-        if ctx_hole is None and ctx_indet is None:
-            # this context permits the WHOLE flow -> proven reachable
-            if witness is not None:
+
+    def search(acl_name, acl_aces, sa, db, port, probe):
+        """None (all permitted) | ("hole", info) | ("indet", info)."""
+        nonlocal witness
+        dpr = (PortRange(port, port)
+               if port is not None and probe in _PORTED else ANY_PORTS)
+        rect = (sa, db, ANY_PORTS, dpr, _IT_ANY)
+        res = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS), want="deny")
+        if res is None:
+            if witness is None:
+                p = _search(acl_aces, 0, probe, rect, _Budget(_MAX_VISITS))
+                if p and p[0] == "permit":
+                    witness = (p[2], _witness_str(p[1], probe, port))
+            return None
+        kind, sub, rule = res
+        if kind == "indeterminate":
+            return ("indet", _indet(sub, rule, acl_name)[1:])
+        if not _family_ok(acl_aces, sa):
+            return ("indet", (None, acl_name, (
+                f"list {acl_name} has no IPv{sa.version} rule, and how it "
+                f"treats IPv{sa.version} traffic is not modelled")))
+        return ("hole", (_witness_host(sub[0]), _witness_host(sub[1]), port, probe))
+
+    if not bound:
+        for acl_name, acl_aces in by_acl.items():
+            ctx_hole = ctx_indet = None
+            for sa, db, port, probe in pairs:
+                r = search(acl_name, acl_aces, sa, db, port, probe)
+                if r is None:
+                    continue
+                if r[0] == "indet":
+                    ctx_indet = ctx_indet or r[1]
+                    continue
+                ctx_hole = r[1]
+                break
+            if ctx_hole is None and ctx_indet is None and witness is not None:
                 return ("ok", witness)
-        if ctx_indet is not None and best_indet is None:
-            best_indet = ctx_indet
-        if ctx_hole is not None and first_hole is None:
-            first_hole = ctx_hole
-    if best_indet is not None:
-        return ("indeterminate", best_indet)
+            best_indet = best_indet or ctx_indet
+            first_hole = first_hole or ctx_hole
+        if best_indet is not None or first_hole is None:
+            return ("indeterminate", best_indet or (None, "config", (
+                "no list in this file decides this flow")))
+        return ("broken", first_hole)
+
+    table = _file_table(by_acl)
+    for sa, db, port, probe in pairs:
+        for sp, ing in pieces(sa, table):
+            for dp, egr in pieces(db, table):
+                definite, maybe = _path_chains(by_acl, ing, egr, sa.version)
+                if not definite and not maybe:
+                    best_indet = best_indet or (None, "config", (
+                        f"no list in this file is bound where it filters "
+                        f"{_witness_host(sp)} -> {_witness_host(dp)}"))
+                    continue
+                for acl_name, acl_aces in definite:
+                    r = search(acl_name, acl_aces, sp, dp, port, probe)
+                    if r is None:
+                        continue
+                    if r[0] == "hole":
+                        first_hole = first_hole or r[1]
+                    else:
+                        best_indet = best_indet or r[1]
+                for acl_name, acl_aces in maybe:
+                    r = search(acl_name, acl_aces, sp, dp, port, probe)
+                    if r is None:
+                        continue
+                    if r[0] == "hole":
+                        best_indet = best_indet or (None, acl_name, (
+                            f"list {acl_name} drops part of the flow but may "
+                            f"not be on its path"))
+                    else:
+                        best_indet = best_indet or r[1]
+                if not definite:
+                    best_indet = best_indet or (None, maybe[0][0], (
+                        f"no list is known to filter {_witness_host(sp)} -> "
+                        f"{_witness_host(dp)}, so whether it passes is not "
+                        f"decided by this file"))
     if first_hole is not None:
         return ("broken", first_hole)
-    # No context had a hole or indeterminate, yet none was recorded clean with a
-    # witness (e.g. an empty ruleset) — the flow is not permitted anywhere.
-    sa, db = sa_nets[0], db_nets[0]
-    return ("broken", (_witness_host(sa), _witness_host(db),
-                       ports[0], probes[0]))
+    if best_indet is not None:
+        return ("indeterminate", best_indet)
+    if witness is not None:
+        return ("ok", witness)
+    return ("indeterminate", (None, "config", "no list in this file decides "
+                              "this flow"))

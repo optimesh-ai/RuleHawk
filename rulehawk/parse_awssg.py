@@ -196,8 +196,13 @@ def _ports_of(perm: dict, proto: str
         return ANY_PORTS, icmp_type, notes, False
     if frm is None and to is None:
         return ANY_PORTS, None, notes, False
-    lo = frm if frm is not None else 0
-    hi = to if to is not None else 65535
+    if frm is None or to is None:
+        # describe-security-groups gives both ends of a port range or
+        # neither; one end alone is a truncated or hand-edited document.
+        missing = "FromPort" if frm is None else "ToPort"
+        raise InvalidInput(f"{proto} permission has no {missing} "
+                           f"(a port range needs both FromPort and ToPort)")
+    lo, hi = frm, to
     if lo < 0 or hi < 0:                     # -1 with a real protocol = all ports
         return ANY_PORTS, None, notes, False
     if lo > hi:

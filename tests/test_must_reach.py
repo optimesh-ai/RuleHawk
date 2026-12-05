@@ -42,9 +42,10 @@ def test_permitted_flow_proves_connectivity_with_witness():
     assert [x.kind for x in f] == ["connectivity-unknown"]
     ok = f[0]
     assert ok.severity == "info"
-    # Auditor-grade: a concrete witness packet inside the asserted flow.
-    assert ok.witness.startswith("10.20.") and ":80 (tcp)" in ok.witness
-    assert "185.46.212." in ok.witness
+    # An UNKNOWN carries no witness packet and does not claim the flow is
+    # permitted (outside review round 2): it is not a proof of reach.
+    assert ok.witness == ""
+    assert "entire flow space" not in ok.message.lower()
 
 
 def test_denied_flow_is_connectivity_broken_high():
@@ -89,7 +90,7 @@ def test_multi_port_partial_permit_is_not_a_false_ok():
         " deny ip any any\n")
     f_ok = _run(acl_ok, pol)
     assert [x.kind for x in f_ok] == ["connectivity-unknown"]
-    assert "ENTIRE flow space" in f_ok[0].message
+    assert "ENTIRE flow space" not in f_ok[0].message and f_ok[0].witness == ""
 
 
 def test_every_zone_subnet_pair_is_required():
@@ -108,12 +109,16 @@ def test_every_zone_subnet_pair_is_required():
 
 
 def test_empty_zone_list_fails_closed_both_directions():
-    # A defined-but-empty zone must never produce a vacuous verdict.
-    for key in ("must_reach", "must_not_reach"):
+    # A defined-but-empty zone must never produce a vacuous verdict. It leaves
+    # no packet to search, so the assertion is indeterminate (UNKNOWN, exit
+    # 3), not an error (outside review round 2).
+    for key, kind in (("must_reach", "connectivity-indeterminate"),
+                      ("must_not_reach", "segmentation-indeterminate")):
         pol = {"zones": {"USERS": ["10.20.0.0/16"], "PROXY": []},
                key: [{"src": "USERS", "dst": "PROXY"}]}
         f = _run("ip access-list extended E\n permit ip any any\n", pol)
-        assert [x.kind for x in f] == ["segmentation-error"], key
+        assert [x.kind for x in f] == [kind], key
+        assert f[0].severity == "medium" and "PROXY" in f[0].message
 
 
 def test_imprecise_rule_fails_closed_to_indeterminate_not_ok():

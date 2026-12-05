@@ -58,14 +58,12 @@ def test_partial_svc_group_resolved_member_proves_leak_emits_critical():
     aces, notes = parse_acls(cfg)
     kinds = _kinds(cfg)
 
-    # The resolved tcp:445 member is a proven CORP->PCI:445 violation.
-    assert "segmentation-violation" in kinds, (
-        "resolved tcp:445 member proves CORP->PCI:445 leak; expect CRITICAL"
-    )
+    # Outside review round 2: an entry with an unresolved member cites no
+    # witness, even from a member that resolves (the unresolved remainder
+    # stands first), so the answer is INDETERMINATE.
+    assert "segmentation-violation" not in kinds
+    assert "segmentation-indeterminate" in kinds
     assert "segmentation-unknown" not in kinds, "must not produce a false PASS"
-    assert "segmentation-indeterminate" not in kinds, (
-        "CRITICAL should be reported (segcheck breaks on first hit per assertion)"
-    )
 
     # Structural check: exactly one precise ACE for tcp:445 + one opaque ACE.
     precise = [a for a in aces if not a.imprecise]

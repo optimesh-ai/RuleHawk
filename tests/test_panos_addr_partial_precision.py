@@ -76,7 +76,12 @@ def test_partial_addr_resolved_member_proves_leak_emits_critical():
 
     # Structural check: one precise ACE for the resolved member, one opaque ACE.
     precise = [a for a in aces if not a.imprecise]
-    opaque = [a for a in aces if a.imprecise]
+    # PAN-OS `any` and the unresolved remainder cover IPv4 AND IPv6 (round 3):
+    # one opaque remainder per address family.
+    opaque = [a for a in aces if a.imprecise and a.src.version == 4]
+    assert sorted((a.src.version, a.dst.version, a.src_any, a.dst_any, a.proto)
+                  for a in aces if a.imprecise) == [(4, 4, True, True, "ip"),
+                                                    (6, 6, True, True, "ip")]
     assert len(precise) == 1, "exactly one precise ACE for the resolved member"
     assert len(opaque) == 1, "exactly one opaque ACE for the unresolved remainder"
     assert str(precise[0].src) == "10.20.0.1/32"
@@ -118,7 +123,12 @@ def test_partial_addr_resolved_member_outside_corp_no_false_pass():
 
     # Structural: one precise ACE (branch → PCI:445) + one opaque ACE.
     precise = [a for a in aces if not a.imprecise]
-    opaque = [a for a in aces if a.imprecise]
+    # PAN-OS `any` and the unresolved remainder cover IPv4 AND IPv6 (round 3):
+    # one opaque remainder per address family.
+    opaque = [a for a in aces if a.imprecise and a.src.version == 4]
+    assert sorted((a.src.version, a.dst.version, a.src_any, a.dst_any, a.proto)
+                  for a in aces if a.imprecise) == [(4, 4, True, True, "ip"),
+                                                    (6, 6, True, True, "ip")]
     assert len(precise) == 1
     assert len(opaque) == 1
     assert str(precise[0].src) == "192.168.1.0/24"

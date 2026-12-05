@@ -51,16 +51,15 @@ def test_partial_group_resolved_member_proves_leak_emits_critical():
     aces, notes = parse_acls(cfg)
     kinds = _kinds(aces)
 
-    # The resolved 10.20.0.1/32 host -> PCI:445 is a proven CORP->PCI violation.
-    assert "segmentation-violation" in kinds, (
-        "resolved member proves CORP->PCI:445 leak; expect CRITICAL"
-    )
+    # Outside review round 2: an entry with an unresolved member cites no
+    # witness, even from a member that resolves (the unresolved remainder
+    # stands first), so the answer is INDETERMINATE.
+    assert "segmentation-violation" not in kinds
+    assert "segmentation-indeterminate" in kinds
     assert "segmentation-unknown" not in kinds, "must not produce a false PASS"
-    assert "segmentation-indeterminate" not in kinds, (
-        "CRITICAL should be reported (segcheck breaks on first hit per assertion)"
-    )
 
-    # Structural check: precise ACE first, opaque ACE second.
+    # Structural check: opaque ACE first, then the precise member.
+    assert aces[0].imprecise and not aces[1].imprecise
     precise = [a for a in aces if not a.imprecise]
     opaque  = [a for a in aces if a.imprecise]
     assert len(precise) == 1, "exactly one precise ACE for the resolved member"

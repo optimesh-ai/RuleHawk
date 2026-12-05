@@ -29,6 +29,7 @@ and stay exact.
 from __future__ import annotations
 
 import contextvars
+import dataclasses
 import ipaddress
 import re
 from typing import List, Optional, Tuple
@@ -338,6 +339,12 @@ def _parse_addr(tokens: List[str], i: int, v6: bool = False) -> Tuple[_IPNet, in
         return ipaddress.ip_network(t, strict=False), i + 1, False
     addr, mask = tokens[i], tokens[i + 1]
     plen, kind = _classify_mask(mask)
+    if kind == "host" and _WILDCARD_ONLY.get():
+        # An IOS wildcard: 0.0.0.0 compares every bit (exactly `addr`, even
+        # 0.0.0.0 itself); 255.255.255.255 ignores every bit (any address).
+        if int(ipaddress.IPv4Address(mask)) == 0:
+            return ipaddress.ip_network(f"{addr}/32", strict=False), i + 2, False
+        return _ANY_NET, i + 2, False
     if kind == "netmask" and _WILDCARD_ONLY.get():
         # e.g. 255.192.0.0 in an IOS block: a non-contiguous WILDCARD. Covering
         # prefix = the mask's leading-zero run (see _classify_mask).
@@ -973,7 +980,25 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
                       + "/".join(unknown)
                       + f" — marked imprecise, verify manually: {raw}")
     aces: List[ACE] = []
+    unresolved = partial and (has_unres_s or has_unres_d or has_unres_svc)
     m = seq
+    n_opaque = 0
+    if unresolved:
+        # The unresolved remainder stands FIRST: a packet this entry matches
+        # through a known member is not decided ahead of the members it
+        # cannot read, so no witness or definite answer is cited from an
+        # entry with an unresolved member. The exact members stay for
+        # hygiene (they are a true subset of the entry's match).
+        m += 1
+        n_opaque += 1
+        aces.append(_opaque_ace(action, m, acl, raw, line))
+        if _UNIFIED_ANY.get() or any(n.version == 6 for n in list(srcs) + list(dsts)):
+            # The unread members may be IPv6 (ASA unified ACLs): stand in
+            # for that family too.
+            m += 1
+            n_opaque += 1
+            aces.append(dataclasses.replace(aces[-1], seq=m, src=_ANY6_NET,
+                                            dst=_ANY6_NET))
     # Families are chosen per expanded protocol (a service group may mix tcp,
     # udp and icmp). On ASA (a named flat list) ICMP matches IPv4 only and
     # ICMPv6 IPv6 only, also under an explicit any4 / any6; IOS IPv6 lists
@@ -1005,12 +1030,11 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
     # unresolvable members, append one opaque (any/any, imprecise) ACE for the
     # unresolved remainder so those members stay INDETERMINATE and never silently
     # PASS.
-    if partial and (has_unres_s or has_unres_d or has_unres_svc):
-        m += 1
-        aces.append(_opaque_ace(action, m, acl, raw, line))
+    if unresolved:
         note = (
             f"partially resolved object-group/object reference: "
-            f"{len(aces) - 1} exact ACE(s) + 1 opaque (unresolved members): {raw}"
+            f"{len(aces) - n_opaque} exact ACE(s) + {n_opaque} opaque "
+            f"(unresolved members): {raw}"
         )
 
     return aces, rnotes + [note]
@@ -1064,6 +1088,24 @@ _ALIAS_RESERVED = frozenset({"any", "any4", "any6", "host", "object", "object-gr
                              "permit", "deny", "ip", "tcp", "udp", "icmp"})
 
 
+# First words of lines that may sit inside a named list and are not entries
+# (remarks, counters, IOS-XR/NX-OS/EOS block options, `show` residue).
+_ACL_BODY_WORDS = frozenset({
+    "remark", "statistics", "counters", "fragments", "no", "exit", "end",
+    "description", "hardware", "resequence", "default", "evaluate",
+    "ip", "ipv6", "ipv4", "access-list", "extended", "standard", "total",
+    "dynamic", "reflect", "permit", "deny", "service-policy", "match",
+})
+
+
+def _first_word(line: str) -> str:
+    """The first word of an ACL body line, after an optional sequence number."""
+    toks = line.split()
+    if toks and toks[0].isdigit():
+        toks = toks[1:]
+    return toks[0].lower() if toks else ""
+
+
 def parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
     """Parse all ACLs in `text`; return (entries, notes).
 
@@ -1073,10 +1115,13 @@ def parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
     tok = _WILDCARD_ONLY.set(False)
     utok = _UNIFIED_ANY.set(False)
     try:
-        return _parse_acls(text)
+        entries, notes = _parse_acls(text)
     finally:
         _WILDCARD_ONLY.reset(tok)
         _UNIFIED_ANY.reset(utok)
+    from .binding import apply, ios_bindings
+    info = ios_bindings(text, {a.acl for a in entries})
+    return apply(entries, info, notes), notes
 
 
 def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
@@ -1091,6 +1136,7 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
     cur_v6 = cur_std = False                 # family/kind of the current named ACL
     seq = 0
     in_other = False                         # inside a non-filter block (see below)
+    in_acl = False                           # inside a named `ip access-list` block
     for lineno, raw in enumerate(text.splitlines(), 1):
         stripped = raw.strip()
         if not stripped or stripped.startswith("!"):
@@ -1099,6 +1145,7 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
                      stripped)
         if m:
             in_other = False
+            in_acl = True
             _WILDCARD_ONLY.set(True)
             _UNIFIED_ANY.set(False)
             current_acl, seq = m.group(3), 0
@@ -1120,11 +1167,20 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
             if raw[:1] in (" ", "\t"):
                 continue                     # body line of a non-filter block
             in_other = False
+        if raw[:1] not in (" ", "\t"):
+            in_acl = False                   # a top-level line ends a named list
         line_v6, line_std = cur_v6, cur_std
         m = re.match(r"(?i)^access-list\s+(\S+)\s+(?:line\s+\d+\s+)?(standard\s+)?",
                      stripped)
         if m and re.search(r"(?i)\b(permit|deny)\b", stripped):
-            _WILDCARD_ONLY.set(False)        # flat access-list: auto-detect
+            # Flat access-list: IOS numbered syntax (`access-list 101 permit
+            # ...`, a NUMBER followed directly by the action) always reads a
+            # dotted mask as a wildcard (`192.0.2.128 255.255.255.0` fixes the
+            # LAST octet). A named flat list is ASA, where the `extended`
+            # keyword is optional and a dotted mask is a netmask.
+            _WILDCARD_ONLY.set(bool(re.match(
+                r"(?i)^access-list\s+\d+\s+(?:line\s+\d+\s+)?(?:permit|deny)\b",
+                stripped)))
             # A named flat list is ASA: `any` is both address families.
             _UNIFIED_ANY.set(not m.group(1).isdigit())
             current_acl = m.group(1)
@@ -1145,6 +1201,16 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
                          f"never a new-flow decision) — verify manually")
             continue
         if not re.search(r"(?i)\b(permit|deny)\b", stripped):
+            if (in_acl and raw[:1] in (" ", "\t")
+                    and _first_word(stripped) not in _ACL_BODY_WORDS):
+                # A line inside a named list that is no entry RuleHawk knows
+                # (e.g. a mistyped `denyy`): the device rejected it or reads
+                # it some other way. Keep an opaque stand-in in its place.
+                notes.append(f"unparsed line in {current_acl} (kept fail-closed): "
+                             f"{stripped}")
+                seq += 1
+                entries.append(_opaque_ace("deny", seq, current_acl, stripped,
+                                           lineno))
             continue
         toks = _entry_tokens(raw.strip())
         if not toks or toks[0].lower() not in _ACTIONS:

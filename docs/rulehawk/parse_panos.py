@@ -57,6 +57,7 @@ form) is SURFACED as a parse note.
 
 from __future__ import annotations
 
+import dataclasses
 import ipaddress
 import re
 import shlex
@@ -67,6 +68,7 @@ from .parse import _port_num  # reuse the Cisco/IANA service-name -> port map
 
 _ANY_NET: _IPNet = ipaddress.ip_network("0.0.0.0/0")
 _ANY_NET6: _IPNet = ipaddress.ip_network("::/0")
+_ANY_BOTH: List[_IPNet] = [_ANY_NET, _ANY_NET6]
 
 # PAN-OS terminating actions -> RuleHawk action. allow => permit; deny/drop and
 # the reset-* family (drop + TCP reset) all => deny.
@@ -471,7 +473,8 @@ def _resolve_addrs(vals: List[str],
     has_unresolved = False
     for v in vals:
         if v == "any":
-            nets.append(_ANY_NET)
+            # PAN-OS `any` is every address, IPv4 and IPv6.
+            nets += _ANY_BOTH
             continue
         ns, imp, unres = _resolve_name(v, addresses, addr_groups, frozenset(),
                                        label, dim, notes)
@@ -534,6 +537,15 @@ def _raw(name: str, action: str, proto: str, s: _IPNet, d: _IPNet,
     if not dp.is_any():
         parts.append(f"dport {dp}")
     return " ".join(parts)
+
+
+def _pairs(srcs: List[_IPNet], dsts: List[_IPNet]) -> List[Tuple[_IPNet, _IPNet]]:
+    """(src, dst) pairs a rule matches: only pairs of one address family
+    (no packet has an IPv4 source and an IPv6 destination), so `any` (both
+    families) takes the family of the other side. A rule whose sides share
+    no family keeps its pairs as written: it matches no packet either way."""
+    same = [(s, d) for s in srcs for d in dsts if s.version == d.version]
+    return same or [(s, d) for s in srcs for d in dsts]
 
 
 def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
@@ -631,9 +643,9 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     # imprecise=True (set above) already blocks any false CRITICAL/deadness
     # proof. Mirrors parse_iptables, which leaves src/dst at ANY on `! -s/-d`.
     if negate_src:
-        srcs, imp_s, unres_s = [_ANY_NET], False, False
+        srcs, imp_s, unres_s = list(_ANY_BOTH), False, False
     if negate_dst:
-        dsts, imp_d, unres_d = [_ANY_NET], False, False
+        dsts, imp_d, unres_d = list(_ANY_BOTH), False, False
     combos, imp_v = _resolve_service(fields.get("service", []), services, label, notes)
     if "application-default" in fields.get("service", []):
         unmodelled.append("service application-default")
@@ -652,18 +664,20 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
 
     has_resolved_src, has_resolved_dst = bool(srcs), bool(dsts)
     if not srcs:                                   # all unresolved -> widen to ANY
-        srcs = [_ANY_NET]
+        srcs = list(_ANY_BOTH)
     if not dsts:
-        dsts = [_ANY_NET]
+        dsts = list(_ANY_BOTH)
 
     cap_exceeded = False
-    if len(srcs) * len(dsts) * len(combos) > _MAX_EXPAND:
+    pairs = _pairs(srcs, dsts)
+    if len(pairs) * len(combos) > _MAX_EXPAND:
         # Truncating to the first value per dimension would model a SUBSET
         # (dropped members become invisible holes): widen everything instead.
         notes.append(f"PAN-OS rule {label} expands to >{_MAX_EXPAND} ACEs; widened "
                      f"to a single any/any ACE (superset) and marked imprecise "
                      f"— verify manually")
-        srcs, dsts = [_ANY_NET], [_ANY_NET]
+        srcs, dsts = list(_ANY_BOTH), list(_ANY_BOTH)
+        pairs = _pairs(srcs, dsts)
         combos = [("ip", ANY_PORTS, ANY_PORTS)]
         imprecise = True
         cap_exceeded = True
@@ -694,29 +708,30 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
         n_precise = 0
         for proto, sp, dp in combos:
             ported = proto in _PORTED
-            for s in srcs:
-                for d in dsts:
-                    seq += 1
-                    n_precise += 1
-                    entries.append(ACE(
-                        seq=seq, action=action, proto=proto, src=s, dst=d,
-                        src_port=sp if ported else ANY_PORTS,
-                        dst_port=dp if ported else ANY_PORTS, icmp_type=None,
-                        stateful=False, imprecise=False,
-                        raw=_raw(name, action, proto, s, d,
-                                 sp if ported else ANY_PORTS,
-                                 dp if ported else ANY_PORTS),
-                        acl=acl, line=line, unmodelled=um))
-        # Trailing opaque ACE covers the unresolved-name remainder.
-        seq += 1
-        entries.append(ACE(
-            seq=seq, action=action, proto="ip",
-            src=_ANY_NET, dst=_ANY_NET, imprecise=True,
-            raw=f"rule {name}: {action} ip any -> any (unresolved address remainder)",
-            acl=acl, line=line, unmodelled=um))
+            for s, d in pairs:
+                seq += 1
+                n_precise += 1
+                entries.append(ACE(
+                    seq=seq, action=action, proto=proto, src=s, dst=d,
+                    src_port=sp if ported else ANY_PORTS,
+                    dst_port=dp if ported else ANY_PORTS, icmp_type=None,
+                    stateful=False, imprecise=False,
+                    raw=_raw(name, action, proto, s, d,
+                             sp if ported else ANY_PORTS,
+                             dp if ported else ANY_PORTS),
+                    acl=acl, line=line, unmodelled=um))
+        # Trailing opaque ACEs cover the unresolved-name remainder, one per
+        # address family (an unresolved name may be IPv4 or IPv6).
+        for net in _ANY_BOTH:
+            seq += 1
+            entries.append(ACE(
+                seq=seq, action=action, proto="ip",
+                src=net, dst=net, imprecise=True,
+                raw=f"rule {name}: {action} ip any -> any (unresolved address remainder)",
+                acl=acl, line=line, unmodelled=um))
         notes.append(
             f"PAN-OS rule {label}: partially resolved address references — "
-            f"{n_precise} exact ACE(s) + 1 opaque for unresolved names"
+            f"{n_precise} exact ACE(s) + opaque ACEs for unresolved names"
         )
         return seq
 
@@ -728,22 +743,23 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     # a false PASS. ANY ⊇ real match restores the over-approximation invariant;
     # the rule is imprecise here, so ANY can never prove a violation or deadness.
     if unres_s:
-        srcs = [_ANY_NET]
+        srcs = list(_ANY_BOTH)
     if unres_d:
-        dsts = [_ANY_NET]
+        dsts = list(_ANY_BOTH)
+    if unres_s or unres_d:
+        pairs = _pairs(srcs, dsts)
     for proto, sp, dp in combos:
         ported = proto in _PORTED
-        for s in srcs:
-            for d in dsts:
-                seq += 1
-                entries.append(ACE(
-                    seq=seq, action=action, proto=proto, src=s, dst=d,
-                    src_port=sp if ported else ANY_PORTS,
-                    dst_port=dp if ported else ANY_PORTS, icmp_type=None,
-                    stateful=False, imprecise=imprecise,
-                    raw=_raw(name, action, proto, s, d,
-                             sp if ported else ANY_PORTS, dp if ported else ANY_PORTS),
-                    acl=acl, line=line, unmodelled=um))
+        for s, d in pairs:
+            seq += 1
+            entries.append(ACE(
+                seq=seq, action=action, proto=proto, src=s, dst=d,
+                src_port=sp if ported else ANY_PORTS,
+                dst_port=dp if ported else ANY_PORTS, icmp_type=None,
+                stateful=False, imprecise=imprecise,
+                raw=_raw(name, action, proto, s, d,
+                         sp if ported else ANY_PORTS, dp if ported else ANY_PORTS),
+                acl=acl, line=line, unmodelled=um))
     return seq
 
 
@@ -857,6 +873,9 @@ def parse_panos(text: str) -> Tuple[List[ACE], List[str]]:
             seq = _build_rule(key[2], rules[key], seq, addresses, addr_groups,
                               svc, entries, notes, rule_lines.get(key, 0), acl)
 
+    # Traffic no rule matches gets intrazone-default (allow) or
+    # interzone-default (deny), which depend on zones RuleHawk does not model.
+    entries = [dataclasses.replace(a, default_known=False) for a in entries]
     if not entries and re.search(r"<\s*(?:rulebase|security|entry)\b", text):
         notes.append("PAN-OS XML config detected but not yet supported — export "
                      "the set-format (`set cli config-output-format set`) to audit it.")

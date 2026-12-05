@@ -74,6 +74,67 @@ redundant rule is not reported.
   pattern that matched an unrelated file) exits 2 with a FAIL record, like
   malformed input.
 
+### A policy finding needs a list that filters the flow
+
+`segmentation-violation`, `connectivity-broken` and FAILED evidence now need
+their prerequisites; otherwise the answer is indeterminate (exit 3):
+
+- Cisco IOS/ASA/NX-OS/EOS and Junos files that show interfaces, bindings or
+  other uses of a list: a list bound nowhere, or used only by vty
+  `access-class`, SNMP, NAT, a route-map or a class-map, or a Junos filter on
+  lo0, is audited for hygiene only, with a note. Placement uses the file's
+  connected subnets, split per connected subnet when a zone spans several:
+  a binding on the wrong interface, in the wrong direction or for the other
+  address family (`ip access-group` vs `ipv6 traffic-filter`, Junos `family
+  inet` vs `inet6`) does not apply; an inactive Junos binding binds nothing.
+  A leak is a packet that a list known to be on the path permits and that
+  every other list that is or may be on the path also permits (the search
+  intersects the lists, so two filters that each permit part of a flow still
+  leak their common part); an outage must come from a list known to be on
+  the path. An ASA interface list is read before the global list, and the
+  global list before the implicit deny.
+- PAN-OS traffic that matches no rule, and an iptables base chain with rules
+  but no policy, have no known default: no outage is reported from the fall
+  through.
+- A flow whose zones have no address family in common, or a list with no rule
+  of the flow's family (ASA 9.x and PAN-OS `any` covers IPv6), gives no outage.
+- An IOS numbered `access-list N permit ...` line reads its masks as
+  wildcards (`192.0.2.128 255.255.255.0` fixes the last octet; wildcard
+  `255.255.255.255` matches any address and `0.0.0.0 0.0.0.0` only 0.0.0.0).
+  A named flat `access-list NAME permit ...` line is ASA, with netmasks.
+- A must_reach result reported UNKNOWN carries no witness and no claim that
+  the flow is permitted. A zone with no CIDR leaves nothing to search: the
+  assertion is indeterminate (exit 3), not an error (exit 1).
+- An AWS TCP/UDP permission with only one of FromPort / ToPort is invalid
+  input (exit 2), never widened to the end of the port range.
+- An IOS/ASA entry with an unresolved object-group member is undecided:
+  its unreadable remainder is read first, so no witness is cited from a
+  member that resolves.
+- A PAN-OS rule with no or an unknown action, an unreadable line inside an
+  IOS named list, and an iptables-save `*filter` table without `COMMIT` are
+  kept as indeterminate rules, never skipped.
+- No transit rule read at all: `connectivity-indeterminate`, not
+  `connectivity-broken`.
+- PAN-OS `any` (source, destination, and the stand-in for an unresolved
+  or negated address) is IPv4 and IPv6, like ASA's unified `any`: a deny
+  with `any` decides an IPv6 packet before a later IPv6 allow, so no IPv6
+  witness is cited past it. Hygiene findings for the two halves of one
+  `any` rule are reported once.
+- A list bound both `in` on one interface and `out` on another (ASA, IOS)
+  filters the packet in each direction: an outbound miss is a deny even when
+  the inbound miss hands the packet to an ASA global list that permits it.
+- The search across several lists on a path starts the next list's search
+  for every slice one list permits, and advances all open searches in turn,
+  one step of the shared budget at a time, so a cheap witness is never
+  hidden behind an expensive search; when the budget runs out the answer is
+  indeterminate (exit 3), never a pass.
+- An ASA / IOS entry with an unresolved object-group member stands in for
+  the unread members in IPv4 and IPv6 (ASA unified ACLs, or an IPv6
+  operand), so no IPv6 witness is cited past it.
+- A Junos `input-list` / `output-list` reads its filters one after another
+  (an accept or discard in one ends it): no filter of the list is read as
+  deciding alone, so no outage is invented from a later filter's discard.
+
 ### Advisory mode says it is not a pass
 
 Under `--fail-on none` the gate's summary, PR comment and console now say

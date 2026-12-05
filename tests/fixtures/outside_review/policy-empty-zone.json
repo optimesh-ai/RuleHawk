@@ -1,0 +1,18 @@
+{
+  "zones": {
+    "SRC": [],
+    "DST": [
+      "198.51.100.20"
+    ]
+  },
+  "must_not_reach": [
+    {
+      "src": "SRC",
+      "dst": "DST",
+      "ports": [
+        443
+      ],
+      "proto": "tcp"
+    }
+  ]
+}
