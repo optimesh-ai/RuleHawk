@@ -220,3 +220,11 @@ def test_hub_corp_to_dmz_break_is_reported(hub, tmp_path, capsys):
     assert t in ipaddress.ip_network("203.0.113.0/24")
     assert not any("DMZ must reach PCI" in f["message"] for f in broken)
     assert rc == 1
+
+
+def test_asa_nested_group_on_the_only_bound_interface_still_leaks(capsys):
+    # Control: `access-group EDGE in interface inside` and no other interface
+    # in the file: the list filters every packet the file can see, and the
+    # nested group resolves fully, so the violation stays definite.
+    rc, d = _run(capsys, "asa-nested.cfg", "iso")
+    assert rc == 1 and _viol(d), d["findings"]
