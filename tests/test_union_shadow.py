@@ -89,9 +89,9 @@ def test_uniform_union_message_still_claims_full_inversion():
 
 
 def test_union_redundant_appears_in_cleanup_plan_with_line():
-    # The Cleanup plan is the copy-into-ticket section: a union-redundant rule
-    # is proven safe to remove, so it MUST be listed there, with its config
-    # file line so the operator can apply the deletion without grepping.
+    # The redundant-rules list (was "Cleanup plan"): a union-redundant rule is
+    # listed there with its config file line, as an observation only
+    # (No remove / move / reorder advice in this release line (outside review round 3, fail-closed form)).
     cfg = (
         "ip access-list extended U3\n"
         " permit tcp 10.0.0.0 0.0.0.255 any eq 443\n"
@@ -102,8 +102,9 @@ def test_union_redundant_appears_in_cleanup_plan_with_line():
     f = {x.kind: x for x in findings}["union-redundant"]
     assert f.line == 4                       # the covered rule's file line
     text = to_text(findings, notes, len(aces))
-    assert "Cleanup plan: 1 redundant rule(s) safe to remove:" in text
-    plan = text.split("Cleanup plan")[1]
+    assert "Redundant rules: 1 rule(s) that never decide a packet" in text
+    assert "safe to remove" not in text
+    plan = text.split("Redundant rules:")[1]
     assert f"- {f.rule_id} (line 4): {f.rule}" in plan
 
 
@@ -120,8 +121,9 @@ def test_cleanup_plan_counts_both_redundant_kinds_with_lines():
     kinds = {x.kind for x in findings}
     assert {"redundant", "union-redundant"} <= kinds
     text = to_text(findings, notes, len(aces))
-    assert "Cleanup plan: 2 redundant rule(s) safe to remove:" in text
-    plan = text.split("Cleanup plan")[1]
+    assert "Redundant rules: 2 rule(s) that never decide a packet" in text
+    assert "safe to remove" not in text
+    plan = text.split("Redundant rules:")[1]
     for x in findings:
         if x.kind in ("redundant", "union-redundant"):
             assert f"- {x.rule_id} (line {x.line}): {x.rule}" in plan

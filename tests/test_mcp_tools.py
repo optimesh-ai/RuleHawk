@@ -231,7 +231,9 @@ def test_explain_finding_stale_id_is_not_found(tmp_path):
 
 def test_explain_finding_by_kind_and_bad_input():
     e = m.explain_finding(kind="redundant")
-    assert "safe to delete" in e["explanation"]
+    # No remove / move / reorder advice in this release line (outside review round 3, fail-closed form).
+    assert "never decides a packet" in e["explanation"]
+    assert "safe to delete" not in e["explanation"]
     bad = m.explain_finding(kind="nope")
     assert bad["verdict"] == "ERROR" and "redundant" in bad["known_kinds"]
     assert m.explain_finding()["verdict"] == "ERROR"

@@ -98,7 +98,8 @@ def test_unified_any_permit_first_gives_no_ipv6_outage(capsys):
     # The later any6 deny never takes effect (a real finding, exit 1).
     assert "intent-inversion-deny-dead" in kinds, kinds
     rc, art = _run(capsys, "adv-asa-family.cfg", "v6reach", "--evidence")
-    assert "FAILED" not in [a["status"] for a in art["attestations"]]
+    st = [a["status"] for a in art["attestations"]]
+    assert st and "FAILED" not in st, st
 
 
 def test_unified_any_deny_first_blocks_ipv6_reach(capsys):
@@ -107,7 +108,11 @@ def test_unified_any_deny_first_blocks_ipv6_reach(capsys):
     rc, d = _run(capsys, "clean-asa-v6-open.cfg", "v6reach")
     assert not any(f.get("witness") for f in d["findings"]), d["findings"]
     assert not any("entire flow space" in f["message"].lower() for f in d["findings"])
-    assert "connectivity-unknown" not in [f["kind"] for f in d["findings"]], d["findings"]
+    kinds = [f["kind"] for f in d["findings"]]
+    # A definite IPv6 outage: the unified deny is on the path (exit 1).
+    assert rc == 1 and "connectivity-broken" in kinds, d["findings"]
+    rc, art = _run(capsys, "clean-asa-v6-open.cfg", "v6reach", "--evidence")
+    assert "FAILED" in [a["status"] for a in art["attestations"]], art["attestations"]
 
 
 # --------------------------------------------------------------------------- #
@@ -145,12 +150,15 @@ _WHOLE = ("access-list EDGE extended deny tcp host 192.0.2.10 host 198.51.100.20
           "access-list EDGE extended permit tcp 192.0.2.0 255.255.255.0 host 198.51.100.20 eq 443\n")
 
 
-def test_removal_advice_kept_when_proven(tmp_path, capsys):
+def test_redundant_finding_kept_when_proven(tmp_path, capsys):
+    # The proven-dead duplicate is still reported, as an observation only
+    # (No remove / move / reorder advice in this release line (outside review round 3, fail-closed form)).
     p = tmp_path / "whole.cfg"
     p.write_text(_WHOLE)
     rc = cli.main([str(p), "--json"])
     d = json.loads(capsys.readouterr().out)
-    assert [f["kind"] for f in _advice(d)] == ["redundant"], d["findings"]
+    assert [f["kind"] for f in d["findings"] if f.get("line") == 2] == ["redundant"], d["findings"]
+    assert not _advice(d), d["findings"]
 
 
 def test_no_removal_advice_when_the_proof_cannot_run(tmp_path, capsys, monkeypatch):
@@ -186,12 +194,16 @@ def test_advisory_gate_on_a_glob_of_an_empty_export_is_exit_2(tmp_path, capsys):
     d.mkdir()
     (d / "edge.cfg").write_text(open(_fx("r3-empty-export.cfg")).read())
     res = tmp_path / "res.json"
+    summ = tmp_path / "summary.md"
     rc = gate.main([str(d / "*.cfg"), "--policy", _fx("policy-iso.json"),
-                    "--fail-on", "none", "--result", str(res), "-q"])
+                    "--fail-on", "none", "--result", str(res),
+                    "--summary", str(summ), "-q"])
     capsys.readouterr()
     assert rc == 2
     rec = json.loads(res.read_text())
     assert rec["verdict"] == "FAIL" and rec["exit_code"] == 2
+    md = summ.read_text()
+    assert "FAIL" in md and "PASS" not in md.replace("not a pass", ""), md
 
 
 # --------------------------------------------------------------------------- #
@@ -209,6 +221,7 @@ def test_junos_replace_tag_the_stale_term_is_not_in_force():
     aces, notes = parse_junos(open(path).read())
     stale = [a for a in aces if a.raw.startswith("term d:")]
     live = [a for a in aces if a.raw.startswith("term a:") and a.src.prefixlen == 0]
+    assert stale, aces                    # the stale term is kept, as unreadable
     assert live and all(not a.imprecise for a in live), aces
     assert all(a.imprecise and a.unmodelled for a in stale), stale
     f = analyze.analyze(aces)

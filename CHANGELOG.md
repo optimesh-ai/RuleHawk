@@ -31,25 +31,26 @@ on a file RuleHawk could not read; a gate that stops early records verdict
 FAIL. A PAN-OS rule with a missing or unknown action is kept as an
 unreadable rule in IPv4 and IPv6 instead of being skipped.
 
-### Remove / reorder advice only for a whole native rule
+### No remove, move or reorder advice
 
-A native rule that RuleHawk expands into several entries (a PAN-OS address
-list, an ASA object-group, an iptables multiport match, a Junos term with a
-port list) gets "remove" or "move" advice only when every entry of it is
-matched first by other rules, so removing it changes no packet's outcome.
-A rule only partly shadowed gets no advice: a partly dead permit or deny is
-reported as such, without a fix line, and a partly redundant rule is not
-reported.
+RuleHawk no longer tells you to remove, move or reorder a rule: no `fix`
+line on `redundant`, `union-redundant`, `intent-inversion-*` or `union-*`
+findings, no "safe to remove", and the text report's "Cleanup plan" is now
+a plain list of redundant rules. Those findings are observations: the rule
+that never decides a packet, and the rule (with its line) that decides it
+first. A wrong reading of one rule could otherwise turn into advice that
+opens traffic.
 
-Advice now also needs a proof. RuleHawk builds the list without the rule
-and checks, with its own first-match evaluator over the rule's packet space
-in each address family, that every packet is decided the same way. If the
-check cannot finish, or a rule that meets the space has a field RuleHawk
-does not model (or an `established` / connection-state match), there is no
-advice. "Move rule N above rule M" is given only when the list with the
-rule moved passes the same check; for a rule that never takes effect it
-does not (moving it changes the traffic it was written for), so the finding
-stays without that fix line.
+A finding that a rule never takes effect needs the whole native rule (a
+PAN-OS address list, an ASA object-group, an iptables multiport match, a
+Junos term with a port list) to be matched first by other rules, and a
+check, with RuleHawk's own first-match evaluator over the rule's packet
+space in each address family, that the list without the rule decides
+every packet the same way. If the check cannot finish, or a rule that
+meets the space has a field RuleHawk does not model (or an `established`
+/ connection-state match), there is no such finding. A rule only partly
+shadowed is reported as partly dead (permit or deny), and a partly
+redundant rule is not reported.
 
 ### ASA unified `any`, per-scope PAN-OS objects, Junos `replace:`
 
@@ -57,11 +58,17 @@ stays without that fix line.
   `any4` / `any6` stay one family. `deny tcp any any eq 443` after a
   `deny tcp any4 any4 eq 443` is no longer called a duplicate, and an IPv6
   query no longer skips it.
-- PAN-OS: a service or address-group defined differently in more than one
-  vsys / device-group is unresolved (rules that use it are imprecise),
-  never the union of the definitions.
-- Junos: a filter with a `replace:` copy is kept without remove / move
-  advice, and the copies outside the `replace:` block are unreadable rules,
+- PAN-OS: a rule's service is read from its own vsys / device-group, else
+  `shared`. In an export with more than one vsys / device-group, a service
+  defined only in another one is unresolved for the rule (indeterminate),
+  never borrowed; a name defined in two vsys resolves for each rule from
+  its own. An address-group defined differently in more than one scope is
+  unresolved, never the union of the definitions.
+- ASA object-group services: the address family is chosen per expanded
+  protocol, so an ICMP member is IPv4 only and an ICMPv6 member IPv6 only,
+  under `any`, `any4` and `any6`.
+- Junos: with a `replace:` copy of a filter, no dead-rule finding rests on
+  either copy, and the copies outside the `replace:` block are unreadable rules,
   since which terms are in force depends on how the file is loaded.
 - `--fail-on none`: a file that parses to zero rules (an empty export, or a
   pattern that matched an unrelated file) exits 2 with a FAIL record, like

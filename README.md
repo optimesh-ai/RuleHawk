@@ -21,7 +21,8 @@ reads:
 The vendor is detected automatically.
 
 **What you get back:** findings, worst first. Each names the rule, its line in
-your file, why it is a problem and the change that fixes it. Add `--json` for
+your file, why it is a problem and, for some kinds, a suggested change (never
+a remove / move / reorder of rules). Add `--json` for
 machine-readable output; the exit code tells a CI job whether to stop. Given a
 small policy file ("CORP must not reach PCI"), it also checks that, and on a
 violation shows an example packet the rules let through.
@@ -68,10 +69,14 @@ One of the three findings it prints:
    rule : deny tcp any any eq 22
    line : 4
    cause: permit ip any any
-   why  : This deny NEVER takes effect — an earlier permit (rule 2) already
-          allows the same traffic. The traffic you meant to block is ALLOWED.
-   fix  : move rule 3 (line 4) above rule 2 (line 3)
+   why  : This deny NEVER takes effect — an earlier permit (rule 2, line 3)
+          already allows the same traffic. The traffic you meant to block is
+          ALLOWED.
 ```
+
+RuleHawk names a rule that never takes effect and the rule that shadows it.
+It does not tell you to remove, move or reorder rules: what to change is
+your call.
 
 Then `rulehawk edge-fw.txt` for one config, `rulehawk gate configs/` for a
 directory, `--json` for machines. The exit code is 1 on a critical/high
@@ -253,7 +258,9 @@ For the whole fleet on every PR, set `evidence: true` on the Action — see
 - **Intent inversions** — a `permit` that never fires because an earlier `deny`
   covers it (silent connectivity loss), or a `deny` that never fires because an
   earlier `permit` covers it (silent security hole). Each cites the exact rule.
-- **Redundant rules** — safe-to-delete duplicates (with a cleanup plan).
+- **Redundant rules** — rules that never decide a packet because earlier
+  rules already match all of their traffic (an observation; RuleHawk gives
+  no remove / move / reorder advice).
 - **Overly-permissive** — `permit ip any any` and broad `any` rules.
 - **Dangerous exposure** — sensitive services (telnet/SMB/RDP/DB/...) permitted
   from `any` source.

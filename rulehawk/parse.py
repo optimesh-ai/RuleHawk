@@ -282,6 +282,19 @@ _UNIFIED_ANY: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "_UNIFIED_ANY", default=False)
 
 
+_ICMP6_NAMES = ("icmpv6", "icmp6", "ipv6-icmp")
+
+
+def _proto_family_ok(proto: Optional[str], s, d) -> bool:
+    """ICMP is an IPv4 protocol and ICMPv6 an IPv6 one: an entry pairing
+    either with the other family matches no packet on the device."""
+    if proto == "icmp":
+        return s.version == 4 and d.version == 4
+    if proto in _ICMP6_NAMES:
+        return s.version == 6 and d.version == 6
+    return True
+
+
 def _family_pairs(srcs, dsts, s_any: bool, d_any: bool,
                   proto: Optional[str]) -> List[Tuple[_IPNet, _IPNet]]:
     """(src, dst) pairs an entry matches. Under ASA unified `any`, a literal
@@ -976,9 +989,24 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
         # hygiene (they are a true subset of the entry's match).
         m += 1
         aces.append(_opaque_ace(action, m, acl, raw, line))
-    for s, d in _family_pairs(srcs, dsts, s_any, d_any, proto):
+    # Families are chosen per expanded protocol (a service group may mix tcp,
+    # udp and icmp). On ASA (a named flat list) ICMP matches IPv4 only and
+    # ICMPv6 IPv6 only, also under an explicit any4 / any6; IOS IPv6 lists
+    # spell ICMPv6 `icmp`, so the check is ASA-only.
+    asa = _UNIFIED_ANY.get()
+    by_proto = {cp: _family_pairs(srcs, dsts, s_any, d_any, cp)
+                for cp in dict.fromkeys(c for c, _ in combos)}
+    pairs: list = []
+    for cp, ps in by_proto.items():
+        for pr in ps:
+            if pr not in pairs:
+                pairs.append(pr)
+    for s, d in pairs:
         for sp in src_ports:
             for cproto, dp in combos:
+                if (s, d) not in by_proto[cproto] or (
+                        asa and not _proto_family_ok(cproto, s, d)):
+                    continue
                 m += 1
                 aces.append(ACE(
                     seq=m, action=action, proto=cproto, src=s, dst=d,

@@ -118,7 +118,7 @@ def test_text_report_next_step_after_findings_before_cleanup():
     assert "Next: RuleHawk proved" in out and "forwarding model" in out
     assert "Hammerhead" not in out and _HH not in out
     assert (out.index("segmentation-violation") < out.index("Next:")
-            < out.index("Cleanup plan"))
+            < out.index("Redundant rules:"))   # was "Cleanup plan": No remove / move / reorder advice in this release line (outside review round 3, fail-closed form)
 
 
 def _gate(tmp_path, cfg, policy=None):

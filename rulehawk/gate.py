@@ -97,10 +97,11 @@ _KIND_HELP: Dict[str, str] = {
         "A permit made unreachable by the cumulative union of earlier denies — "
         "a silent connectivity loss.",
     "redundant":
-        "A rule fully covered by an earlier same-action rule — safe to delete.",
+        "A rule fully covered by an earlier same-action rule — it never "
+        "decides a packet (an observation; no edit is advised).",
     "union-redundant":
-        "A rule whose traffic is already fully handled by earlier rules — safe "
-        "to delete.",
+        "A rule whose traffic is already fully handled by earlier rules — it "
+        "never decides a packet (an observation; no edit is advised).",
     "permit-any-any":
         "`permit ip any any` — allows ALL traffic and defeats the ACL.",
     "broad-any-any":
