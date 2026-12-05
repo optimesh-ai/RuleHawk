@@ -7,7 +7,8 @@ Per ACL (entries in match order):
          silent CONNECTIVITY loss (high).
        - intent-inversion-deny-dead   (earlier permit kills a later deny)  ->
          silent SECURITY hole (critical).
-       - redundant                    (same action) -> safe to delete (low).
+       - redundant                    (same action) -> never decides a packet (low).
+    These are observations: no remove / move / reorder advice is given.
   * OVERLY-PERMISSIVE     — permit ip any any (critical) and broad any (high).
   * DANGEROUS-EXPOSURE    — a permit exposing a sensitive service to `any` src.
   * SOURCE-PORT-TRUST     — a permit gated ONLY by the attacker-controlled
@@ -15,7 +16,7 @@ Per ACL (entries in match order):
                             pre-`established` return-traffic anti-pattern.
 Only EXACT earlier rules can prove a later rule dead (see model.covers): an
 `imprecise` (neq / bad mask) or `stateful` (established) rule never covers,
-so we never recommend deleting a load-bearing rule.
+so a load-bearing rule is never reported as dead.
 """
 
 from __future__ import annotations
@@ -163,26 +164,31 @@ _UNION_MSG = {
     "union-shadowed-deny-dead": (
         "This deny NEVER takes effect — earlier rules {seqs} cumulatively "
         "already allow the same traffic. The traffic you meant to block is ALLOWED.",
-        "make the deny match only traffic not already permitted, or move it above rules {seqs}"),
+        ""),
     "union-shadowed-deny-dead+mixed": (
         "This deny NEVER takes effect — earlier rules {seqs} cumulatively "
         "match all of its traffic first. The part matched by the earlier "
         "permit(s) is ALLOWED despite this deny.",
-        "make the deny match only traffic not already permitted, or move it above rules {seqs}"),
+        ""),
     "union-shadowed-permit-dead": (
         "This permit NEVER takes effect — earlier rules {seqs} cumulatively "
         "already drop the same traffic. Likely a silent connectivity loss.",
-        "move rule {seq} above rules {seqs}, or narrow them"),
+        ""),
     "union-shadowed-permit-dead+mixed": (
         "This permit NEVER takes effect — earlier rules {seqs} cumulatively "
         "match all of its traffic first. The part matched by the earlier "
         "deny(s) is silently DROPPED.",
-        "move rule {seq} above rules {seqs}, or narrow them"),
+        ""),
     "union-redundant": (
         "Rule is redundant — its traffic is already fully handled by earlier "
-        "rules {seqs}; safe to remove.",
-        "remove rule {seq}"),
+        "rules {seqs}; it never decides a packet.",
+        ""),
 }
+
+
+def _at(line: int) -> str:
+    """", line N" after a cited rule number when its file line is known."""
+    return f", line {line}" if line else ""
 
 
 def _nets_overlap(a: ACE, b: ACE) -> bool:
@@ -229,9 +235,8 @@ _PARTIAL_MSG = {
 # advice.
 _PROOF_BUDGET = 200_000
 
-# Kinds whose fix moves the rule; the rest remove it.
-_MOVE_KINDS = ("intent-inversion-permit-dead", "intent-inversion-deny-dead",
-               "union-shadowed-deny-dead", "union-shadowed-permit-dead")
+# No remove / move / reorder advice is given in this release line: a dead or
+# shadowed rule is reported as an observation only (empty `fix`).
 
 
 def _equivalent(orig: List[ACE], edited: List[ACE], group: List[ACE],
@@ -309,11 +314,11 @@ def _equivalent(orig: List[ACE], edited: List[ACE], group: List[ACE],
 
 def _proven(f: Finding, group: List[ACE], cited: List[ACE],
             aces: List[ACE]) -> bool:
-    """Is the advice in `f` about the native rule `group` proven? Remove
-    advice: the list without the rule is equivalent to the list. Move advice:
-    the list with the rule moved above the first rule it cites is. Never when
-    a rule meeting the group's space carries a field the evaluator does not
-    model (unmodelled, `established`, a partial conntrack state)."""
+    """Is the native rule `group` proven dead: is the list without it
+    equivalent to the list? Never when a rule meeting the group's space
+    carries a field the evaluator does not model (unmodelled, `established`,
+    a partial conntrack state). The proof backs the observation "never
+    takes effect"; no edit advice is derived from it."""
     from .segcheck import _Budget
     ids = {id(g) for g in group}
     for a in aces:
@@ -326,19 +331,12 @@ def _proven(f: Finding, group: List[ACE], cited: List[ACE],
                 and any(_nets_overlap(a, g) for g in group)):
             return False
     rest = [a for a in aces if id(a) not in ids]
-    if f.kind in _MOVE_KINDS:
-        if not cited:
-            return False
-        at = min(rest.index(c) for c in cited if c in rest)
-        edited = rest[:at] + list(group) + rest[at:]
-    else:
-        edited = rest
-    return _equivalent(aces, edited, group, _Budget(_PROOF_BUDGET))
+    return _equivalent(aces, rest, group, _Budget(_PROOF_BUDGET))
 
 
 def _whole_rule_only(cands: "List[Tuple[ACE, Finding, List[ACE]]]",
                      aces: List[ACE]) -> List[Finding]:
-    """Keep remove / reorder advice only for a native rule that never decides
+    """Keep a dead-rule finding only for a native rule that never decides
     a packet: every ACE expanded from it is matched first by earlier ACEs of
     OTHER native rules. Removing such a rule leaves every packet's outcome
     unchanged. A rule only partly shadowed keeps a security-relevant finding
@@ -363,15 +361,7 @@ def _whole_rule_only(cands: "List[Tuple[ACE, Finding, List[ACE]]]",
                 proof[k] = _proven(Finding("", "redundant", "", "", ""),
                                    groups[k], [], aces)
             if proof[k]:
-                if f.kind not in _MOVE_KINDS:
-                    out.append(f)
-                    continue
-                if _proven(f, groups[k], cited, aces):
-                    out.append(f)
-                    continue
-                # Dead, but moving it would change what happens to the
-                # traffic it was written for: keep the finding, drop the
-                # move advice.
+                # An observation only: no remove / move advice.
                 out.append(dataclasses.replace(f, fix=""))
                 continue
         base = f.kind.replace("union-shadowed", "intent-inversion")
@@ -403,31 +393,23 @@ def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
                 findings.append(Finding(
                     _id(b), "redundant", "low",
                     f"Rule is redundant — fully covered by an earlier "
-                    f"{a.action} (rule {a.seq}); safe to remove.",
-                    b.raw, a.raw,
-                    fix=f"remove rule {b.seq}{_line_sfx(b.line)}",
-                    line=b.line))
+                    f"{a.action} (rule {a.seq}{_at(a.line)}); it never "
+                    f"decides a packet.",
+                    b.raw, a.raw, fix="", line=b.line))
             elif b.action == "permit":
                 findings.append(Finding(
                     _id(b), "intent-inversion-permit-dead", "high",
                     f"This permit NEVER takes effect — an earlier deny "
-                    f"(rule {a.seq}) already drops the same traffic. "
-                    f"Likely a silent connectivity loss.",
-                    b.raw, a.raw,
-                    fix=(f"move rule {b.seq}{_line_sfx(b.line)} above "
-                         f"rule {a.seq}{_line_sfx(a.line)}, "
-                         f"or narrow rule {a.seq}"),
-                    line=b.line))
+                    f"(rule {a.seq}{_at(a.line)}) already drops the same "
+                    f"traffic. Likely a silent connectivity loss.",
+                    b.raw, a.raw, fix="", line=b.line))
             else:
                 findings.append(Finding(
                     _id(b), "intent-inversion-deny-dead", "critical",
                     f"This deny NEVER takes effect — an earlier permit "
-                    f"(rule {a.seq}) already allows the same traffic. The "
-                    f"traffic you meant to block is ALLOWED.",
-                    b.raw, a.raw,
-                    fix=(f"move rule {b.seq}{_line_sfx(b.line)} above "
-                         f"rule {a.seq}{_line_sfx(a.line)}"),
-                    line=b.line))
+                    f"(rule {a.seq}{_at(a.line)}) already allows the same "
+                    f"traffic. The traffic you meant to block is ALLOWED.",
+                    b.raw, a.raw, fix="", line=b.line))
             cands.append((b, findings.pop(), [a]))
             shadowed = True
             break
@@ -498,7 +480,7 @@ def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
                     _id(b), "dangerous-exposure", "high",
                     f"Sensitive service(s) permitted from ANY source: "
                     f"{', '.join(hits)}.", b.raw,
-                    fix="restrict the source, or remove if unused",
+                    fix="restrict the source",
                     line=b.line))
         # Source-port-only trust: `permit tcp any eq 53 any` admits traffic to
         # EVERY destination port on the strength of a port the ATTACKER sets —

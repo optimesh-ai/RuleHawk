@@ -201,11 +201,51 @@ def _parse_portspec(spec: str, label: str, key: str,
     return ranges, imprecise
 
 
+def _obj_scope(path: str) -> str:
+    """The scope of an object from the words between `set` and the object
+    keyword: "vsys1" for `vsys vsys1`, "DG" for `device-group DG`, "shared"
+    for `shared`, "" for a firewall-global object."""
+    w = path.split()
+    for i, t in enumerate(w[:-1]):
+        if t in ("vsys", "device-group"):
+            return w[i + 1]
+    return "shared" if "shared" in w else ""
+
+
+def services_for(scope: str, scoped, builtins, multi: bool, notes: List[str]):
+    """The service map a rule in `scope` sees: a definition in its own vsys /
+    device-group, else in `shared`, else a firewall-global one. In an export
+    with more than one vsys / device-group a name defined only in ANOTHER
+    scope is unresolved for the rule (None: imprecise), never borrowed. In a
+    single-scope export the one definition stands as before."""
+    out = dict(builtins)
+    for name, by in scoped.items():
+        if scope in by:
+            out[name] = by[scope]
+        elif "shared" in by:
+            out[name] = by["shared"]
+        elif "" in by and (scope == "" or not multi):
+            out[name] = by[""]
+        elif not multi and len(by) == 1:
+            out[name] = next(iter(by.values()))
+        elif name not in builtins:
+            out[name] = None
+            note = (f"PAN-OS service '{name}' is not defined in "
+                    f"{scope or 'the firewall-global scope'} or shared "
+                    f"(defined only in {', '.join(sorted(k or 'global' for k in by))}) "
+                    f"— unresolved for rules there (imprecise)")
+            if note not in notes:
+                notes.append(note)
+    return out
+
+
 def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
         Dict[str, Optional[Tuple[List[_IPNet], bool]]],
         Dict[str, Optional[List[str]]],
-        Dict[str, Optional[Tuple[str, List[PortRange], List[PortRange]]]]]:
-    """First pass: build address, address-group and service maps.
+        Dict[str, Optional[Tuple[str, List[PortRange], List[PortRange]]]],
+        Dict[str, Dict[str, Tuple[str, List[PortRange], List[PortRange]]]]]:
+    """First pass: build address, address-group and service maps (the last
+    two: builtin services, and user services per scope).
 
     Map value `None` means the object is KNOWN but cannot be reduced to an exact
     L3/L4 space (fqdn, ip-wildcard, dynamic group, service-group); referencing it
@@ -213,6 +253,8 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
     """
     addresses: Dict[str, Optional[Tuple[List[_IPNet], bool]]] = {}
     addr_groups: Dict[str, Optional[List[str]]] = {}
+    # name -> {scope: parsed definition}
+    scoped_services: "Dict[str, Dict[str, Tuple[str, List[PortRange], List[PortRange]]]]" = {}
     services: Dict[str, Optional[Tuple[str, List[PortRange], List[PortRange]]]] = dict(
         _BUILTIN_SERVICES)
     # Repeated `set service NAME protocol P port ...` lines APPEND on the device
@@ -319,20 +361,14 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
                              f"referencing rule marked imprecise")
             continue
 
-    # Parse each service's accumulated definition once (union of all its port
-    # members across lines). A user redefinition overrides a same-named builtin.
-    # Objects are per vsys / device-group, which RuleHawk does not model: a
-    # name defined differently in more than one scope stays unresolved
-    # (referencing rules imprecise), never the union of the scopes' values.
+    # Parse each service's accumulated definition once per scope (union of
+    # all its port members across that scope's lines). Which definition a rule
+    # sees is decided per rule scope in `services_for` (own vsys, then
+    # `shared`); `services` here keeps only the builtins.
     for name, by_scope in service_defs.items():
-        if len({tuple(v) for v in by_scope.values()}) > 1:
-            services[name] = None
-            notes.append(f"PAN-OS service '{name}' is defined differently in "
-                         f"more than one vsys / device-group — per-scope "
-                         f"objects are not modelled (referencing rule imprecise)")
-            continue
-        services[name] = _parse_service_def(next(iter(by_scope.values())),
-                                            name, notes)
+        scoped_services[name] = {
+            _obj_scope(sc): _parse_service_def(toks, name, notes)
+            for sc, toks in by_scope.items()}
     for name, by_scope in group_scopes.items():
         if (len({tuple(sorted(v)) for v in by_scope.values()}) > 1
                 and isinstance(addr_groups.get(name), list)):
@@ -341,7 +377,7 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
                          f"differently in more than one vsys / device-group — "
                          f"per-scope objects are not modelled (referencing "
                          f"rule imprecise)")
-    return addresses, addr_groups, services
+    return addresses, addr_groups, services, scoped_services
 
 
 def _parse_service_def(toks: List[str], name: str, notes: List[str]
@@ -767,7 +803,7 @@ def parse_panos(text: str) -> Tuple[List[ACE], List[str]]:
     notes: List[str] = []
     entries: List[ACE] = []
 
-    addresses, addr_groups, services = _collect_objects(lines, notes)
+    addresses, addr_groups, services, scoped = _collect_objects(lines, notes)
 
     # Second pass: accumulate each rule's fields (split across lines) keyed by
     # (scope, phase, name) so same-named rules in different vsys / device-groups
@@ -808,12 +844,18 @@ def parse_panos(text: str) -> Tuple[List[ACE], List[str]]:
             scope_order.append(scope)
         by_scope[scope].append(key)
 
+    # Scopes in the export (rule scopes and object scopes, `shared` and the
+    # firewall-global scope aside): more than one => per-scope services.
+    seen_scopes = {s for s in scope_order if s} | {
+        s for by in scoped.values() for s in by if s not in ("", "shared")}
+    multi = len(seen_scopes) > 1
     for scope in scope_order:
         acl = "security" if not scope else f"security/{scope}"
         seq = 0
+        svc = services_for(scope, scoped, services, multi, notes)
         for key in sorted(by_scope[scope], key=lambda kk: _PHASE_RANK[kk[1]]):
             seq = _build_rule(key[2], rules[key], seq, addresses, addr_groups,
-                              services, entries, notes, rule_lines.get(key, 0), acl)
+                              svc, entries, notes, rule_lines.get(key, 0), acl)
 
     if not entries and re.search(r"<\s*(?:rulebase|security|entry)\b", text):
         notes.append("PAN-OS XML config detected but not yet supported — export "

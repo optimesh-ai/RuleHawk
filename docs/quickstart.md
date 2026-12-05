@@ -48,13 +48,14 @@ One of the three findings it prints:
    rule : deny tcp any any eq 22
    line : 5
    cause: permit ip any any
-   why  : This deny NEVER takes effect — an earlier permit (rule 3) already
-          allows the same traffic. The traffic you meant to block is ALLOWED.
-   fix  : move rule 4 (line 5) above rule 3 (line 4)
+   why  : This deny NEVER takes effect — an earlier permit (rule 3, line 4)
+          already allows the same traffic. The traffic you meant to block is
+          ALLOWED.
 ```
 
 Each finding gives the severity, the rule, its line in your file, the earlier
-rule that causes it, why it matters and the fix. `(EDGE_IN:4)` is ACL name and
+rule that causes it, why it matters and, for some kinds, a fix (never a
+remove / move / reorder of rules). `(EDGE_IN:4)` is ACL name and
 rule position.
 
 Then your own configs:
