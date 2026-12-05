@@ -97,10 +97,16 @@ def test_no_definite_finding_without_its_prerequisites(cfg, policy, capsys):
     rc, out = _run(capsys, cfg, policy, "--json")
     kinds = _kinds(out)
     assert not set(kinds) & set(_DEFINITE), kinds
-    # exit 1 only from a hygiene finding (pan-ipv6-any's permit-any-any)
-    hygiene = [f for f in json.loads(out)["findings"]
-               if f["severity"] in ("critical", "high")]
-    assert rc == (1 if hygiene else 3)
+    # Exit 3, except pan-ipv6-any: its one independent hygiene finding (rule 1,
+    # `permit-any-any`) keeps exit 1. Nothing else at high or critical.
+    blocking = [(f["rule_id"], f["kind"]) for f in json.loads(out)["findings"]
+                if f["severity"] in ("critical", "high")]
+    if cfg == "pan-ipv6-any.cfg":
+        assert blocking == [("security:1", "permit-any-any")], blocking
+        assert rc == 1
+    else:
+        assert blocking == [], blocking
+        assert rc == 3
 
 
 def test_zero_rules_exit_2_without_an_invented_outage(capsys):
