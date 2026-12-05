@@ -225,6 +225,117 @@ _PARTIAL_MSG = {
 }
 
 
+# Search budget (slices visited) for one advice proof; out of budget, no
+# advice.
+_PROOF_BUDGET = 200_000
+
+# Kinds whose fix moves the rule; the rest remove it.
+_MOVE_KINDS = ("intent-inversion-permit-dead", "intent-inversion-deny-dead",
+               "union-shadowed-deny-dead", "union-shadowed-permit-dead")
+
+
+def _equivalent(orig: List[ACE], edited: List[ACE], group: List[ACE],
+                budget) -> bool:
+    """Do `orig` and `edited` decide every packet the same way? Only packets
+    the native rule `group` matches can differ between a list and the same
+    list with that rule removed or moved, so the check walks the group's own
+    match space (each address family it has) with the engine's first-match
+    evaluator (segcheck._slices) and compares, slice by slice, the action of
+    the original list with the action of the edited one. An undecidable
+    slice (an over-approximated rule meeting it, or the budget running out)
+    fails the proof."""
+    from .model import _ICMP_PROTOS
+    from .segcheck import (_IT_ANY, _intersect, _it_intersect, _pr_intersect,
+                           _proto_matches, _rect_minus)
+
+    def kinds(acl, probe, rect0):
+        """(action, slice) for every slice of rect0 one first-match pass over
+        `acl` decides; action "default" past the last rule; None (and stop)
+        on an over-approximated rule or an exhausted budget."""
+        typed = probe in _ICMP_PROTOS
+        stack = [(0, rect0)]
+        while stack:
+            i, rect = stack.pop()
+            while True:
+                if i == len(acl):
+                    yield "default", rect
+                    break
+                if not budget.spend():
+                    yield None, rect
+                    return
+                r = acl[i]
+                i += 1
+                if not _proto_matches(r.proto, probe):
+                    continue
+                si, di = _intersect(rect[0], r.src), _intersect(rect[1], r.dst)
+                if si is None or di is None:
+                    continue
+                if r.imprecise:
+                    yield None, rect
+                    return
+                spi = _pr_intersect(rect[2], r.src_port)
+                dpi = _pr_intersect(rect[3], r.dst_port)
+                if spi is None or dpi is None:
+                    continue
+                iti = _it_intersect(rect[4], r.icmp_type) if typed else rect[4]
+                if iti is None:
+                    continue
+                yield r.action, (si, di, spi, dpi, iti)
+                rest = _rect_minus(rect, r, typed)
+                if not rest:
+                    break
+                rect = rest[0]
+                for piece in reversed(rest[1:]):
+                    stack.append((i, piece))
+
+    named = sorted({a.proto for a in orig if a.proto not in _WILDCARD_PROTO})
+    for g in group:
+        probes = [g.proto] if g.proto not in _WILDCARD_PROTO else ["ip"] + named
+        for probe in probes:
+            it = _IT_ANY
+            if probe in _ICMP_PROTOS and g.icmp_type:
+                it = _it_intersect(_IT_ANY, g.icmp_type)
+                if it is None:
+                    continue
+            rect = (g.src, g.dst, g.src_port, g.dst_port, it)
+            for k0, sub in kinds(orig, probe, rect):
+                if k0 is None:
+                    return False
+                for k1, _ in kinds(edited, probe, sub):
+                    if k1 != k0:
+                        return False
+    return budget.left >= 0
+
+
+def _proven(f: Finding, group: List[ACE], cited: List[ACE],
+            aces: List[ACE]) -> bool:
+    """Is the advice in `f` about the native rule `group` proven? Remove
+    advice: the list without the rule is equivalent to the list. Move advice:
+    the list with the rule moved above the first rule it cites is. Never when
+    a rule meeting the group's space carries a field the evaluator does not
+    model (unmodelled, `established`, a partial conntrack state)."""
+    from .segcheck import _Budget
+    ids = {id(g) for g in group}
+    for a in aces:
+        if a.unmodelled and any(_nets_overlap(a, g) for g in group):
+            return False
+        # A connection-state match is read as matching every state: exact
+        # enough for the rule under review (its real space is a subset), not
+        # for any other rule that meets it.
+        if (id(a) not in ids and (a.stateful or a.state_limited)
+                and any(_nets_overlap(a, g) for g in group)):
+            return False
+    rest = [a for a in aces if id(a) not in ids]
+    if f.kind in _MOVE_KINDS:
+        if not cited:
+            return False
+        at = min(rest.index(c) for c in cited if c in rest)
+        edited = rest[:at] + list(group) + rest[at:]
+    else:
+        edited = rest
+    return _equivalent(aces, edited, group, _Budget(_PROOF_BUDGET))
+
+
 def _whole_rule_only(cands: "List[Tuple[ACE, Finding, List[ACE]]]",
                      aces: List[ACE]) -> List[Finding]:
     """Keep remove / reorder advice only for a native rule that never decides
@@ -238,12 +349,31 @@ def _whole_rule_only(cands: "List[Tuple[ACE, Finding, List[ACE]]]",
     size: Dict[tuple, int] = {}
     for a in aces:
         size[_native_key(a)] = size.get(_native_key(a), 0) + 1
+    groups: Dict[tuple, List[ACE]] = {}
+    for a in aces:
+        groups.setdefault(_native_key(a), []).append(a)
+    proof: Dict[tuple, bool] = {}
     out: List[Finding] = []
-    for b, f, _ in cands:
+    for b, f, cited in cands:
         k = _native_key(b)
         if dead[k] == size[k]:
-            out.append(f)
-            continue
+            # Every ACE of the rule is shadowed. The rule is dead only if the
+            # list without it is equivalent (the proof step).
+            if k not in proof:
+                proof[k] = _proven(Finding("", "redundant", "", "", ""),
+                                   groups[k], [], aces)
+            if proof[k]:
+                if f.kind not in _MOVE_KINDS:
+                    out.append(f)
+                    continue
+                if _proven(f, groups[k], cited, aces):
+                    out.append(f)
+                    continue
+                # Dead, but moving it would change what happens to the
+                # traffic it was written for: keep the finding, drop the
+                # move advice.
+                out.append(dataclasses.replace(f, fix=""))
+                continue
         base = f.kind.replace("union-shadowed", "intent-inversion")
         if base in _PARTIAL_MSG:
             out.append(dataclasses.replace(f, kind=base,
@@ -325,6 +455,13 @@ def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
 
         if b.action != "permit" or b.stateful:
             # `established` permits are return-traffic — not an over-permission.
+            continue
+        if b.src.version == 6 and any(
+                a.src.version == 4 and a.raw == b.raw and a.line == b.line
+                and a.proto == b.proto and a.src_port == b.src_port
+                and a.dst_port == b.dst_port for a in aces[:i]):
+            # The IPv6 half of an ASA unified `any` line: its hygiene
+            # findings are the IPv4 half's, reported once.
             continue
         # Only a rule whose space is EXACT can be called over-permissive — an
         # over-approximated (imprecise) address must never drive an any/any verdict.

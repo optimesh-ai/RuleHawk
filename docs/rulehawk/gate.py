@@ -387,25 +387,26 @@ class GateResult:
         """Files that produced ZERO rules or could not be read. These FAIL CLOSED:
         `check_segmentation([], policy)` would otherwise return an all-PASS (info)
         verdict and a garbled config could masquerade as a clean bill of health —
-        the one thing the engine refuses to do. Exit 2, independent of --fail-on
-        (except advisory `--fail-on none`)."""
+        the one thing the engine refuses to do. Exit 2, independent of --fail-on,
+        advisory `--fail-on none` included."""
         return [fr for fr in self.files
                 if fr.status in ("error", "no_rules_parsed")]
 
     @property
     def invalid_inputs(self) -> List[FileResult]:
-        """Files that could not be read or are malformed (status "error").
+        """Files that could not be read, are malformed, or parsed to zero
+        rules (an empty export, or a glob that matched an unrelated file).
         These stop the gate with exit 2 in EVERY mode, advisory included: an
         advisory step must not go green on input RuleHawk could not read."""
-        return [fr for fr in self.files if fr.status == "error"]
+        return self.parse_failures
 
     def exit_code(self) -> int:
-        """2 a file could not be read or is malformed (every mode) or parsed
-        to zero rules (enforced) · 1 finding at/above threshold · 3 UNKNOWN:
+        """2 a file could not be read, is malformed or parsed to zero rules
+        (every mode) · 1 finding at/above threshold · 3 UNKNOWN:
         nothing at the threshold, but the run is not certified (fail-closed
         stopgap pending soundness review). Never 0 for an enforced run, which
         would read as a PASS. `--fail-on none` is advisory: it exits 0 unless
-        an input is malformed, and its verdict still says UNKNOWN or FAIL."""
+        an input is unreadable, malformed or has no rules, and its verdict still says UNKNOWN or FAIL."""
         if self.invalid_inputs:
             return exitcodes.INVALID
         if self.fail_on == "none":
@@ -787,8 +788,9 @@ def to_markdown(gate: GateResult, *, title: str = "RuleHawk firewall gate") -> s
     pf = gate.parse_failures
     if gate.invalid_inputs and not gate.enforced:
         verdict = (f"**FAIL (fail-closed)** — {len(gate.invalid_inputs)} "
-                   f"file(s) could not be read or are malformed. The gate "
-                   f"exits 2 in every mode, advisory included.")
+                   f"file(s) could not be read, are malformed or parsed to "
+                   f"zero rules. The gate exits 2 in every mode, advisory "
+                   f"included.")
     elif not gate.enforced:
         # Same headline form as the 0.5.0 gate, so `rulehawk combine` reads it.
         verdict = (f"**{gate.verdict} (not enforced)** — advisory mode: not a "
@@ -1021,8 +1023,9 @@ def to_console(gate: GateResult) -> str:
                                                         "medium", "low")))
     if gate.invalid_inputs and not gate.enforced:
         out.append(f"  VERDICT: FAIL (exit 2, fail-closed) — "
-                   f"{len(gate.invalid_inputs)} file(s) could not be read or "
-                   f"are malformed (exit 2 in every mode)")
+                   f"{len(gate.invalid_inputs)} file(s) could not be read, "
+                   f"are malformed or parsed to zero rules (exit 2 in every "
+                   f"mode)")
     elif not gate.enforced:
         out.append(f"  VERDICT: {gate.verdict} (not enforced: --fail-on none, "
                    f"exit 0; advisory mode: not a pass)"

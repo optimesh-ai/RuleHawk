@@ -41,6 +41,32 @@ A rule only partly shadowed gets no advice: a partly dead permit or deny is
 reported as such, without a fix line, and a partly redundant rule is not
 reported.
 
+Advice now also needs a proof. RuleHawk builds the list without the rule
+and checks, with its own first-match evaluator over the rule's packet space
+in each address family, that every packet is decided the same way. If the
+check cannot finish, or a rule that meets the space has a field RuleHawk
+does not model (or an `established` / connection-state match), there is no
+advice. "Move rule N above rule M" is given only when the list with the
+rule moved passes the same check; for a rule that never takes effect it
+does not (moving it changes the traffic it was written for), so the finding
+stays without that fix line.
+
+### ASA unified `any`, per-scope PAN-OS objects, Junos `replace:`
+
+- ASA named lists: a literal `any` is IPv4 and IPv6 (ASA 9.x unified ACLs);
+  `any4` / `any6` stay one family. `deny tcp any any eq 443` after a
+  `deny tcp any4 any4 eq 443` is no longer called a duplicate, and an IPv6
+  query no longer skips it.
+- PAN-OS: a service or address-group defined differently in more than one
+  vsys / device-group is unresolved (rules that use it are imprecise),
+  never the union of the definitions.
+- Junos: a filter with a `replace:` copy is kept without remove / move
+  advice, and the copies outside the `replace:` block are unreadable rules,
+  since which terms are in force depends on how the file is loaded.
+- `--fail-on none`: a file that parses to zero rules (an empty export, or a
+  pattern that matched an unrelated file) exits 2 with a FAIL record, like
+  malformed input.
+
 ### Advisory mode says it is not a pass
 
 Under `--fail-on none` the gate's summary, PR comment and console now say
