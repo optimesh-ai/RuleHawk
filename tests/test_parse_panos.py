@@ -307,7 +307,9 @@ def test_mixed_static_group_unresolved_member_never_false_passes():
     # PAN-OS `any` and the unresolved remainder cover IPv4 AND IPv6 (round 3):
     # one opaque remainder per address family.
     opaque = [a for a in aces if a.imprecise and a.src.version == 4]
-    assert sorted(a.src.version for a in aces if a.imprecise) == [4, 6]
+    assert sorted((a.src.version, a.dst.version, a.src_any, a.dst_any, a.proto)
+                  for a in aces if a.imprecise) == [(4, 4, True, True, "ip"),
+                                                    (6, 6, True, True, "ip")]
     assert len(precise) == 1 and str(precise[0].src) == "192.168.5.0/24"
     assert len(opaque) == 1
     assert opaque[0].src_any and opaque[0].dst_any   # marker covers the remainder
