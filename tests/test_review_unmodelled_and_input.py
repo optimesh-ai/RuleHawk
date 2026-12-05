@@ -161,6 +161,7 @@ def test_gate_invalid_policy_shape_is_exit_2(tmp_path, capsys):
     assert rc == 2
     assert "Traceback" not in err and "must be a zone name" in err
     rec = json.loads(res.read_text())
+    assert rec["verdict"] == "FAIL"
     assert rec["passed"] is False and rec["exit_code"] == 2
 
 
