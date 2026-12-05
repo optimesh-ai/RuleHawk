@@ -302,11 +302,14 @@ def _family_ok(aces: List[ACE], net: _IPNet) -> bool:
     return any(a.src.version == net.version for a in aces)
 
 
-def _slices(aces: List[ACE], probe: str, rect0, budget: _Budget):
+def _slices(aces: List[ACE], probe: str, rect0, budget: _Budget,
+            ticks: bool = False):
     """Every slice of `rect0` one first-match pass over `aces` decides, as
     (kind, sub, rule): kind "permit" | "deny" (rule None: the list's known
     default deny) | "indeterminate" (an imprecise rule, the list's unknown
-    default (_DEFAULT), or the search budget (None))."""
+    default (_DEFAULT), or the search budget (None)). With `ticks`, also
+    ("tick", None, None) after every unit of budget spent, so a caller can
+    interleave several searches fairly."""
     typed = probe in _ICMP_PROTOS
     stack = [(0, rect0)]
     while stack:
@@ -317,6 +320,8 @@ def _slices(aces: List[ACE], probe: str, rect0, budget: _Budget):
                 yield ("indeterminate", rect, None)
                 decided = True
                 break
+            if ticks:
+                yield ("tick", None, None)
             r = aces[i]
             i += 1
             if r.stateful or not _proto_matches(r.proto, probe):
@@ -360,21 +365,23 @@ def _compose(chains, probe: str, rect):
     (sub, rule) with the first chain's permitting rule, or None; indet is the
     first undecided slice (sub, rule, chain name) met on the way, or None.
 
-    A slice one chain permits is taken into the next chain at once (depth
-    first), so the shared budget is never spent on the rest of one list
-    before the next list has been read; a search the budget stops yields an
-    undecided slice (rule None), never a silent miss."""
+    Every slice a chain permits starts a search of the next chain at once,
+    and all open searches advance in turn, one unit of the shared budget at
+    a time: a cheap witness is never hidden behind an expensive search of
+    another slice. A search the budget stops yields an undecided slice
+    (rule None), never a silent miss."""
+    from collections import deque
     budget = _Budget(_MAX_VISITS)
     indet = None
-    stack = [(0, _slices(chains[0][1], probe, rect, budget), None)]
-    while stack:
-        k, gen, rule0 = stack[-1]
+    queue = deque([(0, _slices(chains[0][1], probe, rect, budget, True), None)])
+    while queue:
+        k, gen, rule0 = queue.popleft()
         nxt = next(gen, None)
         if nxt is None:
-            stack.pop()
             continue
+        queue.append((k, gen, rule0))
         kind, sub, rule = nxt
-        if kind == "deny":
+        if kind in ("tick", "deny"):
             continue
         if kind == "indeterminate":
             if indet is None:
@@ -382,7 +389,7 @@ def _compose(chains, probe: str, rect):
             continue
         if k + 1 == len(chains):
             return (sub, rule0 or rule), indet
-        stack.append((k + 1, _slices(chains[k + 1][1], probe, sub, budget),
+        queue.append((k + 1, _slices(chains[k + 1][1], probe, sub, budget, True),
                       rule0 or rule))
     return None, indet
 

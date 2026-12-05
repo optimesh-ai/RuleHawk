@@ -229,8 +229,11 @@ def junos_bindings(text: str, names: Set[str]):
                 if n is not None:
                     ifaces[key].append(n)
             elif rest[0] == "filter" and len(rest) >= 3:
-                d = {"input": "in", "output": "out", "input-list": "in",
-                     "output-list": "out"}.get(rest[1])
+                # An input-list / output-list reads its filters one after
+                # another (an accept or discard in one ends it), so no one
+                # filter of it decides alone: each may apply ("any").
+                d = {"input": "in", "output": "out", "input-list": "any",
+                     "output-list": "any"}.get(rest[1])
                 for nm in rest[2:]:
                     if nm not in names or d is None:
                         continue

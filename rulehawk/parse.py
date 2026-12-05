@@ -29,6 +29,7 @@ and stay exact.
 from __future__ import annotations
 
 import contextvars
+import dataclasses
 import ipaddress
 import re
 from typing import List, Optional, Tuple
@@ -981,6 +982,7 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
     aces: List[ACE] = []
     unresolved = partial and (has_unres_s or has_unres_d or has_unres_svc)
     m = seq
+    n_opaque = 0
     if unresolved:
         # The unresolved remainder stands FIRST: a packet this entry matches
         # through a known member is not decided ahead of the members it
@@ -988,7 +990,15 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
         # entry with an unresolved member. The exact members stay for
         # hygiene (they are a true subset of the entry's match).
         m += 1
+        n_opaque += 1
         aces.append(_opaque_ace(action, m, acl, raw, line))
+        if _UNIFIED_ANY.get() or any(n.version == 6 for n in list(srcs) + list(dsts)):
+            # The unread members may be IPv6 (ASA unified ACLs): stand in
+            # for that family too.
+            m += 1
+            n_opaque += 1
+            aces.append(dataclasses.replace(aces[-1], seq=m, src=_ANY6_NET,
+                                            dst=_ANY6_NET))
     # Families are chosen per expanded protocol (a service group may mix tcp,
     # udp and icmp). On ASA (a named flat list) ICMP matches IPv4 only and
     # ICMPv6 IPv6 only, also under an explicit any4 / any6; IOS IPv6 lists
@@ -1023,7 +1033,8 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
     if unresolved:
         note = (
             f"partially resolved object-group/object reference: "
-            f"{len(aces) - 1} exact ACE(s) + 1 opaque (unresolved members): {raw}"
+            f"{len(aces) - n_opaque} exact ACE(s) + {n_opaque} opaque "
+            f"(unresolved members): {raw}"
         )
 
     return aces, rnotes + [note]

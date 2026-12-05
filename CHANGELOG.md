@@ -123,9 +123,17 @@ their prerequisites; otherwise the answer is indeterminate (exit 3):
 - A list bound both `in` on one interface and `out` on another (ASA, IOS)
   filters the packet in each direction: an outbound miss is a deny even when
   the inbound miss hands the packet to an ASA global list that permits it.
-- The search across several lists on a path takes a slice one list permits
-  into the next list at once; when its budget runs out the answer is
+- The search across several lists on a path starts the next list's search
+  for every slice one list permits, and advances all open searches in turn,
+  one step of the shared budget at a time, so a cheap witness is never
+  hidden behind an expensive search; when the budget runs out the answer is
   indeterminate (exit 3), never a pass.
+- An ASA / IOS entry with an unresolved object-group member stands in for
+  the unread members in IPv4 and IPv6 (ASA unified ACLs, or an IPv6
+  operand), so no IPv6 witness is cited past it.
+- A Junos `input-list` / `output-list` reads its filters one after another
+  (an accept or discard in one ends it): no filter of the list is read as
+  deciding alone, so no outage is invented from a later filter's discard.
 
 ### Advisory mode says it is not a pass
 
