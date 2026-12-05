@@ -37,7 +37,7 @@ from . import allclear
 from .analyze import STOPGAP_MESSAGE, Finding, stopgap_reasons
 from .model import (ACE, ANY_PORTS, _ICMP_PROTOS, _IPNet, _PORTED,
                     _WILDCARD_PROTO, PortRange)
-from .binding import bind_state, has_ingress_list, pieces, table_of
+from .binding import bind_states, has_ingress_list, pieces, table_of
 from .parse import _PROTO_NUM
 
 # Protocols an assertion may name. Derived from what the engine can actually
@@ -297,8 +297,8 @@ _WHY_DEFAULT = ("a packet no rule matches gets a default action this file "
 def _family_ok(aces: List[ACE], net: _IPNet) -> bool:
     """Does the list carry any rule of `net`'s address family? A list with
     none says nothing about that family: an IPv4 interface ACL does not filter
-    IPv6, while ASA 9.x and PAN-OS `any` covers both, and the frontends model
-    `any` as IPv4 only."""
+    IPv6. ASA 9.x and PAN-OS `any` covers both and is read as both, so a
+    list with such a rule carries rules of both families."""
     return any(a.src.version == net.version for a in aces)
 
 
@@ -358,23 +358,32 @@ def _slices(aces: List[ACE], probe: str, rect0, budget: _Budget):
 def _compose(chains, probe: str, rect):
     """A packet in `rect` that every chain permits: (hit, indet). hit is
     (sub, rule) with the first chain's permitting rule, or None; indet is the
-    first undecided slice (sub, rule, chain name) met on the way, or None."""
+    first undecided slice (sub, rule, chain name) met on the way, or None.
+
+    A slice one chain permits is taken into the next chain at once (depth
+    first), so the shared budget is never spent on the rest of one list
+    before the next list has been read; a search the budget stops yields an
+    undecided slice (rule None), never a silent miss."""
     budget = _Budget(_MAX_VISITS)
     indet = None
-    stack = [(0, rect, None)]
+    stack = [(0, _slices(chains[0][1], probe, rect, budget), None)]
     while stack:
-        k, r, rule0 = stack.pop()
-        name, aces = chains[k]
-        for kind, sub, rule in _slices(aces, probe, r, budget):
-            if kind == "deny":
-                continue
-            if kind == "indeterminate":
-                if indet is None:
-                    indet = (sub, rule, name)
-                continue
-            if k + 1 == len(chains):
-                return (sub, rule0 or rule), indet
-            stack.append((k + 1, sub, rule0 or rule))
+        k, gen, rule0 = stack[-1]
+        nxt = next(gen, None)
+        if nxt is None:
+            stack.pop()
+            continue
+        kind, sub, rule = nxt
+        if kind == "deny":
+            continue
+        if kind == "indeterminate":
+            if indet is None:
+                indet = (sub, rule, chains[k][0])
+            continue
+        if k + 1 == len(chains):
+            return (sub, rule0 or rule), indet
+        stack.append((k + 1, _slices(chains[k + 1][1], probe, sub, budget),
+                      rule0 or rule))
     return None, indet
 
 
@@ -387,14 +396,16 @@ def _path_chains(by_acl: Dict[str, List[ACE]], ingress, egress, version: int):
     definite, maybe, glob, in_lists = [], [], [], False
     for name, acl_aces in by_acl.items():
         applied = acl_aces[0].applied
-        st, d, is_glob = bind_state(applied, ingress, egress, version)
-        if is_glob:
-            glob.append((name, acl_aces))
         in_lists = in_lists or has_ingress_list(applied, version)
-        if st == "applies":
-            definite.append((name, acl_aces, d))
-        elif st == "maybe":
-            maybe.append((name, acl_aces, d))
+        # A list bound both `in` and `out` (ASA, IOS) filters the packet once
+        # per binding that applies: each direction is its own chain.
+        for st, d, is_glob in bind_states(applied, ingress, egress, version):
+            if is_glob and all(n != name for n, _ in glob):
+                glob.append((name, acl_aces))
+            if st == "applies":
+                definite.append((name, acl_aces, d))
+            elif st == "maybe":
+                maybe.append((name, acl_aces, d))
     if not glob:
         return ([(n, a) for n, a, _ in definite], [(n, a) for n, a, _ in maybe])
     gname = "+".join(n for n, _ in glob)

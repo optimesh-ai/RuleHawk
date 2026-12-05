@@ -354,8 +354,14 @@ def _whole_rule_only(cands: "List[Tuple[ACE, Finding, List[ACE]]]",
         groups.setdefault(_native_key(a), []).append(a)
     proof: Dict[tuple, bool] = {}
     out: List[Finding] = []
+    said: set = set()
     for b, f, cited in cands:
         k = _native_key(b)
+        # One finding per native rule and kind for the two address-family
+        # halves of an `any` rule.
+        if _v6_twin(b, groups[k]) and (k, f.kind) in said:
+            continue
+        said.add((k, f.kind))
         if dead[k] == size[k]:
             # Every ACE of the rule is shadowed. The rule is dead only if the
             # list without it is equivalent (the proof step).
@@ -379,6 +385,20 @@ def _whole_rule_only(cands: "List[Tuple[ACE, Finding, List[ACE]]]",
             out.append(dataclasses.replace(f, kind=base,
                                            message=_PARTIAL_MSG[base], fix=""))
     return out
+
+
+def _v6_twin(b: ACE, before: List[ACE]) -> bool:
+    """Is `b` the IPv6 half of a native rule whose `any` (ASA unified, PAN-OS)
+    also gave an IPv4 entry with the same protocol, ports and any-ness?"""
+    if b.src.version != 6:
+        return False
+    kb = _native_key(b)
+    return any(a.src.version == 4 and _native_key(a) == kb
+               and (a.raw == b.raw or (a.src_any == b.src_any
+                                       and a.dst_any == b.dst_any))
+               and a.proto == b.proto and a.src_port == b.src_port
+               and a.dst_port == b.dst_port and a.action == b.action
+               for a in before)
 
 
 def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
@@ -456,11 +476,8 @@ def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
         if b.action != "permit" or b.stateful:
             # `established` permits are return-traffic — not an over-permission.
             continue
-        if b.src.version == 6 and any(
-                a.src.version == 4 and a.raw == b.raw and a.line == b.line
-                and a.proto == b.proto and a.src_port == b.src_port
-                and a.dst_port == b.dst_port for a in aces[:i]):
-            # The IPv6 half of an ASA unified `any` line: its hygiene
+        if _v6_twin(b, aces[:i]):
+            # The IPv6 half of an ASA / PAN-OS `any` rule: its hygiene
             # findings are the IPv4 half's, reported once.
             continue
         # Only a rule whose space is EXACT can be called over-permissive — an

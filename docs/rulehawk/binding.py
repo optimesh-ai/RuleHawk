@@ -366,6 +366,28 @@ def bind_state(applied, ingress: Optional[str], egress: Optional[str],
     return best, bdir, glob
 
 
+def bind_states(applied, ingress: Optional[str], egress: Optional[str],
+                version: int) -> List[Tuple[str, str, bool]]:
+    """bind_state per direction: a list bound both `in` (on one interface)
+    and `out` (on another) can filter the same packet twice, and an `out`
+    miss is a deny even when the `in` pass hands the packet to a global
+    list. One (state, direction, is_global) per direction the list is bound
+    in; a list bound in one direction only gives bind_state's one answer."""
+    if applied is None:
+        return [bind_state(applied, ingress, egress, version)]
+    binds, table = applied
+    dirs = {d for _, d, _ in binds if d in ("in", "out")}
+    if len(dirs) < 2:
+        return [bind_state(applied, ingress, egress, version)]
+    out = []
+    for want in ("in", "out"):
+        sub = [b for b in binds if b[1] == want or b[1] not in ("in", "out")]
+        st = bind_state((sub, table), ingress, egress, version)
+        if st[0] != "no" and st not in out:
+            out.append(st)
+    return out or [bind_state(applied, ingress, egress, version)]
+
+
 def has_ingress_list(applied, version: int) -> bool:
     """Does the list carry an interface `in` binding of this family?"""
     return applied is not None and any(

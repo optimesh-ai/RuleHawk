@@ -108,6 +108,17 @@ their prerequisites; otherwise the answer is indeterminate (exit 3):
   kept as indeterminate rules, never skipped.
 - No transit rule read at all: `connectivity-indeterminate`, not
   `connectivity-broken`.
+- PAN-OS `any` (source, destination, and the stand-in for an unresolved
+  or negated address) is IPv4 and IPv6, like ASA's unified `any`: a deny
+  with `any` decides an IPv6 packet before a later IPv6 allow, so no IPv6
+  witness is cited past it. Hygiene findings for the two halves of one
+  `any` rule are reported once.
+- A list bound both `in` on one interface and `out` on another (ASA, IOS)
+  filters the packet in each direction: an outbound miss is a deny even when
+  the inbound miss hands the packet to an ASA global list that permits it.
+- The search across several lists on a path takes a slice one list permits
+  into the next list at once; when its budget runs out the answer is
+  indeterminate (exit 3), never a pass.
 
 ### Advisory mode says it is not a pass
 
