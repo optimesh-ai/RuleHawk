@@ -93,8 +93,10 @@ def test_deleting_the_unified_deny_opens_ipv6(capsys):
 
 def test_unified_any_permit_first_gives_no_ipv6_outage(capsys):
     rc, d = _run(capsys, "adv-asa-family.cfg", "v6reach")
-    assert "connectivity-broken" not in [f["kind"] for f in d["findings"]], d["findings"]
-    assert rc == 3
+    kinds = [f["kind"] for f in d["findings"]]
+    assert "connectivity-broken" not in kinds, d["findings"]
+    # The later any6 deny never takes effect (a real finding, exit 1).
+    assert "intent-inversion-deny-dead" in kinds, kinds
     rc, art = _run(capsys, "adv-asa-family.cfg", "v6reach", "--evidence")
     assert "FAILED" not in [a["status"] for a in art["attestations"]]
 
