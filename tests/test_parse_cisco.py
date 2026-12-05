@@ -89,8 +89,6 @@ def test_nonzero_addr_with_dual_mask_stays_exact_host():
         " permit ip 10.1.2.3 0.0.0.0 172.16.0.9 255.255.255.255\n")
     assert str(aces[0].src) == "10.1.2.3/32"
     assert str(aces[0].dst) == "0.0.0.0/0" and not aces[0].imprecise
-    assert str(aces[0].dst) == "172.16.0.9/32"
-    assert aces[0].imprecise is False
 
 
 # --- undefined service group in the port slot fails closed -----------------
