@@ -74,6 +74,9 @@ their prerequisites; otherwise the answer is indeterminate (exit 3):
   assertion is indeterminate (exit 3), not an error (exit 1).
 - An AWS TCP/UDP permission with only one of FromPort / ToPort is invalid
   input (exit 2), never widened to the end of the port range.
+- An IOS/ASA entry with an unresolved object-group member is undecided:
+  its unreadable remainder is read first, so no witness is cited from a
+  member that resolves.
 - A PAN-OS rule with no or an unknown action, an unreadable line inside an
   IOS named list, and an iptables-save `*filter` table without `COMMIT` are
   kept as indeterminate rules, never skipped.

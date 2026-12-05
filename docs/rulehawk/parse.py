@@ -934,7 +934,16 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
                       + "/".join(unknown)
                       + f" — marked imprecise, verify manually: {raw}")
     aces: List[ACE] = []
+    unresolved = partial and (has_unres_s or has_unres_d or has_unres_svc)
     m = seq
+    if unresolved:
+        # The unresolved remainder stands FIRST: a packet this entry matches
+        # through a known member is not decided ahead of the members it
+        # cannot read, so no witness or definite answer is cited from an
+        # entry with an unresolved member. The exact members stay for
+        # hygiene (they are a true subset of the entry's match).
+        m += 1
+        aces.append(_opaque_ace(action, m, acl, raw, line))
     for s in srcs:
         for d in dsts:
             for sp in src_ports:
@@ -952,9 +961,7 @@ def _resolve_entry(toks: List[str], defs: _Defs, seq: int, acl: str, raw: str,
     # unresolvable members, append one opaque (any/any, imprecise) ACE for the
     # unresolved remainder so those members stay INDETERMINATE and never silently
     # PASS.
-    if partial and (has_unres_s or has_unres_d or has_unres_svc):
-        m += 1
-        aces.append(_opaque_ace(action, m, acl, raw, line))
+    if unresolved:
         note = (
             f"partially resolved object-group/object reference: "
             f"{len(aces) - 1} exact ACE(s) + 1 opaque (unresolved members): {raw}"

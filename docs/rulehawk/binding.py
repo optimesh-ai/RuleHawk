@@ -337,7 +337,8 @@ def bind_state(applied, ingress: Optional[str], egress: Optional[str],
     # A packet the file does not place still crosses one of its interfaces:
     # a list bound in one direction on EVERY interface the file shows filters
     # it in that direction.
-    names = {n for n, _ in table}
+    names = {n for n, _ in table} | {i for i, d, _ in binds
+                                     if i not in ("?", "*") and d in ("in", "out")}
     for d in ("in", "out"):
         if (ingress if d == "in" else egress) is None and names and names <= {
                 i for i, dd, fam in binds
