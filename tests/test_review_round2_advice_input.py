@@ -193,3 +193,13 @@ def test_combine_reads_an_advisory_malformed_record_as_fail(tmp_path, capsys):
     assert rc == 2
     checks = combine.collect([str(res)])
     assert [c.verdict for c in checks] == ["FAIL"], [c.detail for c in checks]
+
+
+def test_same_object_name_in_two_vsys_gives_no_removal_advice(capsys):
+    # TARGET is .10 in vsys1 and .11 in vsys2. Rule LOCAL (vsys1) denies the
+    # vsys1 TARGET (.10), so it cannot shadow LIVE's deny of .11; deleting
+    # LIVE admits .11 through REST. A name defined in more than one scope is
+    # not resolved from the other scope's value.
+    rc, d = _run(capsys, _fx("clean-pan-vsys.cfg"), "--policy", _fx("policy-other.json"))
+    assert not _advice(d["findings"], 16), _advice(d["findings"], 16)
+    assert not any(f["kind"] == "redundant" for f in d["findings"]), d["findings"]
