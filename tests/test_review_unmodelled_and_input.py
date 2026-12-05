@@ -212,6 +212,20 @@ def test_gate_fail_on_none_exits_0_and_says_not_a_pass(cfg, verdict, tmp_path, c
     assert "advisory mode: not a pass" in md
 
 
+def test_gate_fail_on_none_zero_rules_exits_2_and_summary_says_fail(tmp_path, capsys):
+    # The zero-rules row of the test above, now exit 2 (round 3): the
+    # summary still says plainly that this is no pass.
+    p = tmp_path / "zero-rules.txt"
+    p.write_text("! no rules\n")
+    summ = tmp_path / "summary.md"
+    rc = gate.main([str(p), "--fail-on", "none", "--summary", str(summ), "-q"])
+    capsys.readouterr()
+    assert rc == 2
+    md = summ.read_text()
+    assert "FAIL" in md, md
+    assert "PASS" not in md.replace("not a pass", ""), md
+
+
 def test_action_job_summary_says_not_a_pass(tmp_path, monkeypatch, capsys):
     # The composite Action's job summary is the gate's GITHUB_STEP_SUMMARY
     # write (its Enforce step text is pinned by test_exitcodes_allclear).
