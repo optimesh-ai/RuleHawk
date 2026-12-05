@@ -86,7 +86,7 @@ release, so it drops into CI. Every command uses one exit-code table:
 | config parsed to zero rules, unreadable or invalid input, usage | 2 | 2 | 2 (usage only) | the step fails (fail-closed) |
 | UNKNOWN (reason `fail-closed-stopgap`: this version of RuleHawk never gives an all-clear (PASS), even when it reports no blocking finding (see 'Read this first' in the README)) | 3 | 3 | 2 | `verdict=UNKNOWN`; the step fails |
 | ACCEPTED (reserved: not emitted until ACCEPTED ships) | 4 | 4 | 4 | not emitted; any code but 0 fails the step |
-| advisory: `gate --fail-on none`, or combine with no enforced check | n/a | 0, with the verdict (UNKNOWN or FAIL) reported | 0 | the step succeeds with a warning naming the verdict |
+| advisory: `gate --fail-on none`, or combine with no enforced check | n/a | 0, with the verdict (UNKNOWN or FAIL) reported; 2 on unreadable or malformed input | 0 | the step succeeds with a warning naming the verdict |
 | `--help` | 0 | 0 | 0 | n/a |
 
 Precedence on `rulehawk FILE` and `rulehawk gate`: 2, then 1, then 3, then 4, then 0. The Actions never report an exit code as a PASS, and `comment/action.yml` fails its step only with `fail: true`.

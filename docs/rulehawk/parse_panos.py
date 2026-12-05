@@ -66,6 +66,7 @@ from .model import ACE, ANY_PORTS, _PORTED, PortRange, _IPNet
 from .parse import _port_num  # reuse the Cisco/IANA service-name -> port map
 
 _ANY_NET: _IPNet = ipaddress.ip_network("0.0.0.0/0")
+_ANY_NET6: _IPNet = ipaddress.ip_network("::/0")
 
 # PAN-OS terminating actions -> RuleHawk action. allow => permit; deny/drop and
 # the reset-* family (drop + TCP reset) all => deny.
@@ -220,6 +221,10 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
     # it). Accumulate each service's definition tokens across lines and parse the
     # UNION once, mirroring the address-group member accumulation above.
     service_defs: "Dict[str, List[str]]" = {}
+    # name -> (first scope, first definition), to spot a name defined with
+    # different values in more than one vsys / device-group.
+    addr_scope: "Dict[str, Tuple[str, tuple]]" = {}
+    conflicted: "set" = set()
 
     for toks in lines:
         if not toks or toks[0] != "set":
@@ -230,6 +235,24 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
             if k + 2 < len(toks):
                 name, kind = toks[k + 1], toks[k + 2]
                 rest = toks[k + 3:]
+                scope = " ".join(toks[1:k])
+                defn = (kind, tuple(rest))
+                prev = addr_scope.setdefault(name, (scope, defn))
+                if prev[0] != scope and prev[1] != defn:
+                    # The same name with different values in two vsys /
+                    # device-groups: objects are per scope, which RuleHawk
+                    # does not model, so neither value may stand in for the
+                    # other. Unresolved: referencing rules stay imprecise.
+                    if name not in conflicted:
+                        notes.append(f"PAN-OS address '{name}' is defined "
+                                     f"differently in more than one vsys / "
+                                     f"device-group — per-scope objects are "
+                                     f"not modelled (referencing rule imprecise)")
+                    addresses[name] = None
+                    conflicted.add(name)
+                    continue
+                if name in conflicted:
+                    continue
                 if kind == "ip-netmask" and rest:
                     try:
                         # ip_network() on a bare address yields the host route
@@ -467,12 +490,22 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
         return seq
 
     act_vals = fields.get("action", [])
-    if not act_vals:
-        notes.append(f"PAN-OS rule {label} has no action — skipped")
-        return seq
-    action = _ACTION.get(act_vals[-1].lower())
+    action = _ACTION.get(act_vals[-1].lower()) if act_vals else None
     if action is None:
-        notes.append(f"unmodeled PAN-OS action '{act_vals[-1]}' in {label} — skipped")
+        # A rule whose action is missing (a partial export) or unknown is
+        # still a rule on the device: keep an opaque stand-in in its place,
+        # one per address family, so no search reads past it as if it were
+        # absent (IPv4 or IPv6).
+        notes.append(f"PAN-OS rule {label} has "
+                     + (f"unmodeled action '{act_vals[-1]}'" if act_vals
+                        else "no action")
+                     + " — kept as an unreadable rule (indeterminate)")
+        for net in (_ANY_NET, _ANY_NET6):
+            seq += 1
+            entries.append(ACE(seq=seq, action="deny", proto="ip", src=net,
+                               dst=net, imprecise=True,
+                               raw=f"rule {name}: action unreadable", acl=acl,
+                               line=line, unmodelled="action"))
         return seq
 
     imprecise = False

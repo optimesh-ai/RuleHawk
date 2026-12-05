@@ -21,6 +21,7 @@ so we never recommend deleting a load-bearing rule.
 from __future__ import annotations
 
 import dataclasses
+import re
 from typing import Dict, List, Optional, Tuple
 
 from .allclear import STOPGAP_MESSAGE  # the one copy of the reason text
@@ -190,17 +191,79 @@ def _nets_overlap(a: ACE, b: ACE) -> bool:
             and a.src.overlaps(b.src) and a.dst.overlaps(b.dst))
 
 
+# A native rule a frontend expanded into several ACEs (a PAN-OS address
+# list, an ASA object-group, an iptables multiport match, a Junos term with
+# a port list) carries its name in the ACE text ("rule NAME: ...", "term
+# NAME: ..."); otherwise every ACE from one source line is one native rule.
+_NATIVE_NAME = re.compile(r"^(rule|term) (.+?): ")
+
+
+def _native_key(a: ACE) -> tuple:
+    """The native rule a user would edit to act on advice about ACE `a`."""
+    m = _NATIVE_NAME.match(a.raw)
+    if m:
+        return ("name", m.group(1), m.group(2))
+    if a.line:
+        return ("line", a.line)
+    return ("seq", a.seq)
+
+
+_PARTIAL_MSG = {
+    "intent-inversion-permit-dead": (
+        "Part of this permit NEVER takes effect — an earlier deny already "
+        "drops that part of its traffic; the rest of the rule still decides "
+        "traffic. Possibly shadowed in part; not safe to move or remove "
+        "without review."),
+    "intent-inversion-deny-dead": (
+        "Part of this deny NEVER takes effect — an earlier permit already "
+        "allows that part of the traffic you meant to block; the rest of the "
+        "rule still decides traffic. Possibly shadowed in part; not safe to "
+        "move or remove without review."),
+}
+
+
+def _whole_rule_only(cands: "List[Tuple[ACE, Finding, List[ACE]]]",
+                     aces: List[ACE]) -> List[Finding]:
+    """Keep remove / reorder advice only for a native rule that never decides
+    a packet: every ACE expanded from it is matched first by earlier ACEs of
+    OTHER native rules. Removing such a rule leaves every packet's outcome
+    unchanged. A rule only partly shadowed keeps a security-relevant finding
+    without the advice; a partly redundant rule gets none."""
+    dead: Dict[tuple, int] = {}
+    for b, _, _ in cands:
+        dead[_native_key(b)] = dead.get(_native_key(b), 0) + 1
+    size: Dict[tuple, int] = {}
+    for a in aces:
+        size[_native_key(a)] = size.get(_native_key(a), 0) + 1
+    out: List[Finding] = []
+    for b, f, _ in cands:
+        k = _native_key(b)
+        if dead[k] == size[k]:
+            out.append(f)
+            continue
+        base = f.kind.replace("union-shadowed", "intent-inversion")
+        if base in _PARTIAL_MSG:
+            out.append(dataclasses.replace(f, kind=base,
+                                           message=_PARTIAL_MSG[base], fix=""))
+    return out
+
+
 def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
     findings: List[Finding] = []
+    cands: List[Tuple[ACE, Finding, List[ACE]]] = []   # dead-rule findings
     unmodelled = [a for a in aces if a.unmodelled]
     for i, b in enumerate(aces):
         # Shadowing: the first EXACT earlier rule whose space covers b kills b.
         # A rule with a match field the frontend does not model takes part in
         # no remove / reorder advice, as the covered rule or the covering one:
-        # the advice would rest on a field RuleHawk did not read.
+        # the advice would rest on a field RuleHawk did not read. Only ACEs of
+        # OTHER native rules count as coverers (removing the native rule
+        # removes its own ACEs too).
+        kb = _native_key(b)
+        earlier = [a for a in aces[:i] if _native_key(a) != kb]
         shadowed = bool(b.unmodelled) or any(
             a.seq < b.seq and _nets_overlap(a, b) for a in unmodelled)
-        for a in ([] if shadowed else aces[:i]):
+        for a in ([] if shadowed else earlier):
             if not covers(a, b):       # covers() already excludes imprecise/stateful a
                 continue
             if a.action == b.action:
@@ -232,12 +295,13 @@ def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
                     fix=(f"move rule {b.seq}{_line_sfx(b.line)} above "
                          f"rule {a.seq}{_line_sfx(a.line)}"),
                     line=b.line))
+            cands.append((b, findings.pop(), [a]))
             shadowed = True
             break
 
         # No single rule covers b — is it dead under the UNION of earlier rules?
         if not shadowed:
-            u = _union_shadow(b, aces[:i])
+            u = _union_shadow(b, earlier)
             if u:
                 kind, sev, chosen = u
                 seqs = ", ".join(str(a.seq) for a in sorted(chosen, key=lambda x: x.seq))
@@ -249,12 +313,12 @@ def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
                 # known — the {seq} placeholder in the template refers to b.
                 seq_with_line = f"{b.seq}{_line_sfx(b.line)}"
                 fix_str = fix_tmpl.format(seqs=seqs, seq=seq_with_line)
-                findings.append(Finding(
+                cands.append((b, Finding(
                     _id(b), kind, sev,
                     msg.format(seqs=seqs, seq=b.seq), b.raw,
                     cited=f"rules {seqs} (cumulative)",
                     fix=fix_str,
-                    line=b.line))
+                    line=b.line), chosen))
 
         if b.action != "permit" or b.stateful:
             # `established` permits are return-traffic — not an over-permission.
@@ -313,7 +377,19 @@ def _analyze_one_acl(aces: List[ACE]) -> List[Finding]:
                      f"`established` if this is return traffic"
                      f"{_line_sfx(b.line)}"),
                 line=b.line))
-    return findings
+    # Dead-rule findings come first per rule in the old order; keep that order.
+    # Each rule's dead-rule finding goes before its other findings, as before.
+    order = {_id(a): i for i, a in enumerate(aces)}
+    dead = _whole_rule_only(cands, aces)
+    out: List[Finding] = []
+    j = 0
+    for f in findings:
+        while j < len(dead) and order[dead[j].rule_id] <= order[f.rule_id]:
+            out.append(dead[j])
+            j += 1
+        out.append(f)
+    out.extend(dead[j:])
+    return out
 
 
 def analyze(aces: List[ACE]) -> List[Finding]:
