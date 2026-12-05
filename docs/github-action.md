@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: optimesh-ai/RuleHawk@v1
         with:
-          configs: firewall/**/*.txt
+          configs: 'firewall/**/*.txt'
           policy:  .rulehawk/policy.json
           fail-on: high
 ```
@@ -49,7 +49,7 @@ A copy-pasteable, runnable example (with a live "bad PR" demo) lives in the
 
 | Input | Default | Description |
 |---|---|---|
-| `configs` | — (**required**) | Files/globs to audit, whitespace or newline separated. Recursive `**` supported (e.g. `firewall/**/*.conf`). |
+| `configs` | — (**required**) | Files/globs to audit, whitespace or newline separated. Recursive `**` supported (e.g. `'firewall/**/*.conf'`; quote it in a shell so the shell does not expand it). |
 | `policy` | `''` | Path to a segmentation policy JSON (zones + `must_not_reach`; see [`policy.md`](policy.md)). Omit for hygiene checks only. |
 | `fail-on` | `high` | Fail the check at this severity or worse: `critical` \| `high` \| `medium` \| `low` \| `none`. `none` is advisory (never blocks). |
 | `vendor` | `auto` | Force a vendor for every file: `auto` \| `ios` \| `junos` \| `panos` \| `iptables` \| `nxos` \| `eos` \| `aws-sg`. |
@@ -164,7 +164,7 @@ proof once a year for an assessor:
 - uses: optimesh-ai/RuleHawk@v1
   id: gate
   with:
-    configs:  firewall/**/*.txt
+    configs:  'firewall/**/*.txt'
     policy:   .rulehawk/policy.json
     evidence: true
 - uses: actions/upload-artifact@v4
@@ -190,6 +190,27 @@ assessor reads the output:
   routing or NAT model, a future pass would prove only "no audited ruleset permits this flow",
   which is the exact wording the artifact carries.
 
+### Advisory mode (`fail-on: none`)
+
+`fail-on: none` is advisory mode: not a pass. The gate step exits 0 whatever
+it finds, except unreadable or malformed input or a config with no rules (exit 2), and nothing is enforced; the verdict is still reported (`verdict`
+output, job summary, PR comment, and a warning on the step headed
+"advisory mode: not a pass"). What each outcome looks like under it:
+
+| outcome | `verdict` | exit |
+|---|---|---|
+| no finding at all (would be UNKNOWN when enforced) | UNKNOWN | exit 0 |
+| hygiene findings only, of any severity (e.g. `permit-any-any`) | UNKNOWN | exit 0 |
+| a policy assertion fails (`segmentation-violation`, `connectivity-broken`) | FAIL | exit 0 |
+| a config parses to zero rules (an empty export, or a pattern that matched an unrelated file) | FAIL | exit 2, the step fails |
+| a config cannot be read or is malformed (invalid input) | FAIL | exit 2, the step fails |
+| no file matched a pattern, unknown option, invalid policy file | (none: the gate stops) | exit 2, the step fails |
+
+So a green advisory step says only that the step ran. Read `verdict` (and
+`worst-severity`) before trusting it; to block on FAIL and on exit 2 while
+letting UNKNOWN through, use the recipe under "If you use
+`optimesh-ai/RuleHawk@v1`" in the CHANGELOG.
+
 ## Exit codes / verdict
 
 <!-- rulehawk:exit-codes:begin (generated from rulehawk/exitcodes.py) -->
@@ -200,7 +221,7 @@ assessor reads the output:
 | config parsed to zero rules, unreadable or invalid input, usage | 2 | 2 | 2 (usage only) | the step fails (fail-closed) |
 | UNKNOWN (reason `fail-closed-stopgap`: this version of RuleHawk never gives an all-clear (PASS), even when it reports no blocking finding (see 'Read this first' in the README)) | 3 | 3 | 2 | `verdict=UNKNOWN`; the step fails |
 | ACCEPTED (reserved: not emitted until ACCEPTED ships) | 4 | 4 | 4 | not emitted; any code but 0 fails the step |
-| advisory: `gate --fail-on none`, or combine with no enforced check | n/a | 0, with the verdict (UNKNOWN or FAIL) reported | 0 | the step succeeds with a warning naming the verdict |
+| advisory: `gate --fail-on none`, or combine with no enforced check | n/a | 0, with the verdict (UNKNOWN or FAIL) reported; 2 on unreadable or malformed input or zero rules | 0 | the step succeeds with a warning naming the verdict |
 | `--help` | 0 | 0 | 0 | n/a |
 
 Precedence on `rulehawk FILE` and `rulehawk gate`: 2, then 1, then 3, then 4, then 0. The Actions never report an exit code as a PASS, and `comment/action.yml` fails its step only with `fail: true`.
@@ -269,6 +290,6 @@ The web demo's vendored copy under `docs/rulehawk/` is kept byte-identical by
 The Action runs exactly this — so you can reproduce any CI result on your laptop:
 
 ```bash
-rulehawk gate firewall/**/*.txt --policy policy.json --fail-on high \
+rulehawk gate 'firewall/**/*.txt' --policy policy.json --fail-on high \
   --sarif rulehawk.sarif --summary - --json -
 ```

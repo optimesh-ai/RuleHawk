@@ -141,7 +141,10 @@ def test_asa_access_list_form_parses():
     text = ("access-list OUT extended permit tcp any host 203.0.113.10 eq https\n"
             "access-list OUT extended permit ip any any\n")
     aces, _ = parse_acls(text)
-    assert len(aces) == 2 and aces[0].dst_port.lo == 443
+    # ASA 9.x unified ACL: `any` is IPv4 and IPv6, one ACE per family
+    # (outside review round 3).
+    assert len(aces) == 3 and aces[0].dst_port.lo == 443
+    assert [a.src.version for a in aces] == [4, 4, 6]
 
 
 # --- source-port-only trust (spoofable return-traffic permits) ------------

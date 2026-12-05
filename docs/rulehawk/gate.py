@@ -47,7 +47,7 @@ from .analyze import (STOPGAP_CODE, STOPGAP_MESSAGE, UNKNOWN_KINDS, Finding,
                       analyze, score, stopgap_reasons)
 from .boundary import markdown_lines as boundary_markdown, triggers
 from .evidence import Subject, build_evidence, to_evidence_markdown
-from .model import strip_pager
+from .model import InvalidInput, strip_pager
 from .parse import parse_acls
 from .parse_iptables import detect as detect_iptables, parse_iptables
 from .parse_junos import detect as detect_junos, parse_junos
@@ -56,7 +56,7 @@ from .parse_nxos import detect as detect_nxos, parse_nxos
 from .parse_awssg import detect as detect_awssg, parse_awssg
 from .parse_eos import detect as detect_eos, parse_eos
 from .riskaccept import apply_to_findings, evaluate, finalize
-from .segcheck import check_segmentation
+from .segcheck import check_segmentation, policy_shape_errors
 
 # Policy-assertion findings that disprove an assertion (a FAIL under
 # `--fail-on none`, which enforces nothing).
@@ -97,10 +97,11 @@ _KIND_HELP: Dict[str, str] = {
         "A permit made unreachable by the cumulative union of earlier denies — "
         "a silent connectivity loss.",
     "redundant":
-        "A rule fully covered by an earlier same-action rule — safe to delete.",
+        "A rule fully covered by an earlier same-action rule — it never "
+        "decides a packet (an observation; no edit is advised).",
     "union-redundant":
-        "A rule whose traffic is already fully handled by earlier rules — safe "
-        "to delete.",
+        "A rule whose traffic is already fully handled by earlier rules — it "
+        "never decides a packet (an observation; no edit is advised).",
     "permit-any-any":
         "`permit ip any any` — allows ALL traffic and defeats the ACL.",
     "broad-any-any":
@@ -310,7 +311,13 @@ def audit_file(path: str, policy: Optional[dict], vendor: str = "auto",
         return FileResult(path, "?", "error", 0, error=str(e))
     text = strip_pager(raw.decode("utf-8", errors="replace"))
     vlabel, parse_fn = _pick_parser(text, vendor)
-    aces, notes = parse_fn(text)
+    try:
+        aces, notes = parse_fn(text)
+    except Exception as e:  # noqa: BLE001 — invalid input fails closed (exit 2)
+        why = (str(e) if isinstance(e, InvalidInput) else
+               f"the parser could not read this input ({type(e).__name__}: {e})")
+        return FileResult(path, vlabel, "error", 0, error=f"invalid input: {why}",
+                          raw=raw)
     findings = analyze(aces)
     if policy:
         seg = check_segmentation(aces, policy)
@@ -381,17 +388,28 @@ class GateResult:
         """Files that produced ZERO rules or could not be read. These FAIL CLOSED:
         `check_segmentation([], policy)` would otherwise return an all-PASS (info)
         verdict and a garbled config could masquerade as a clean bill of health —
-        the one thing the engine refuses to do. Exit 2, independent of --fail-on
-        (except advisory `--fail-on none`)."""
+        the one thing the engine refuses to do. Exit 2, independent of --fail-on,
+        advisory `--fail-on none` included."""
         return [fr for fr in self.files
                 if fr.status in ("error", "no_rules_parsed")]
 
+    @property
+    def invalid_inputs(self) -> List[FileResult]:
+        """Files that could not be read, are malformed, or parsed to zero
+        rules (an empty export, or a glob that matched an unrelated file).
+        These stop the gate with exit 2 in EVERY mode, advisory included: an
+        advisory step must not go green on input RuleHawk could not read."""
+        return self.parse_failures
+
     def exit_code(self) -> int:
-        """2 a file failed to parse (fail-closed) · 1 finding at/above
-        threshold · 3 UNKNOWN: nothing at the threshold, but the run is not
-        certified (fail-closed stopgap pending soundness review). Never 0 for
-        an enforced run, which would read as a PASS. `--fail-on none` is
-        advisory: it exits 0, and its verdict still says UNKNOWN or FAIL."""
+        """2 a file could not be read, is malformed or parsed to zero rules
+        (every mode) · 1 finding at/above threshold · 3 UNKNOWN:
+        nothing at the threshold, but the run is not certified (fail-closed
+        stopgap pending soundness review). Never 0 for an enforced run, which
+        would read as a PASS. `--fail-on none` is advisory: it exits 0 unless
+        an input is unreadable, malformed or has no rules, and its verdict still says UNKNOWN or FAIL."""
+        if self.invalid_inputs:
+            return exitcodes.INVALID
         if self.fail_on == "none":
             return exitcodes.ADVISORY
         if self.parse_failures:
@@ -769,9 +787,15 @@ def to_markdown(gate: GateResult, *, title: str = "RuleHawk firewall gate") -> s
     PR comment body (the comment prepends a hidden marker for sticky updates)."""
     counts = gate.counts()
     pf = gate.parse_failures
-    if not gate.enforced:
+    if gate.invalid_inputs and not gate.enforced:
+        verdict = (f"**FAIL (fail-closed)** — {len(gate.invalid_inputs)} "
+                   f"file(s) could not be read, are malformed or parsed to "
+                   f"zero rules. The gate exits 2 in every mode, advisory "
+                   f"included.")
+    elif not gate.enforced:
         # Same headline form as the 0.5.0 gate, so `rulehawk combine` reads it.
-        verdict = (f"**{gate.verdict} (not enforced)** — `fail-on: none` never "
+        verdict = (f"**{gate.verdict} (not enforced)** — advisory mode: not a "
+                   f"pass. `fail-on: none` never "
                    f"blocks, so this check exits 0, but the verdict is "
                    f"{gate.verdict}"
                    + (f" (`{STOPGAP_CODE}`: {STOPGAP_MESSAGE})."
@@ -949,7 +973,8 @@ def _failed_result(label: str, fail_on: str, reason: str) -> str:
           f"stopped before auditing: {reason}\n\n{FOOTER}")
     return json.dumps({
         "schema": RESULT_SCHEMA, "label": label, "job": job, "attempt": attempt,
-        "passed": False, "exit_code": 2, "fail_on": fail_on, "worst": "none",
+        "passed": False, "exit_code": 2, "verdict": "FAIL",
+        "enforced": True, "fail_on": fail_on, "worst": "none",
         "violations": 0, "parse_failures": 0, "markdown": md,
     }, indent=2)
 
@@ -997,9 +1022,14 @@ def to_console(gate: GateResult) -> str:
     out.append(f"  score {score_txt}   "
                + "  ".join(f"{k}:{counts[k]}" for k in ("critical", "high",
                                                         "medium", "low")))
-    if not gate.enforced:
+    if gate.invalid_inputs and not gate.enforced:
+        out.append(f"  VERDICT: FAIL (exit 2, fail-closed) — "
+                   f"{len(gate.invalid_inputs)} file(s) could not be read, "
+                   f"are malformed or parsed to zero rules (exit 2 in every "
+                   f"mode)")
+    elif not gate.enforced:
         out.append(f"  VERDICT: {gate.verdict} (not enforced: --fail-on none, "
-                   f"exit 0)"
+                   f"exit 0; advisory mode: not a pass)"
                    + (f" — {STOPGAP_CODE}: {STOPGAP_MESSAGE}"
                       if gate.verdict == "UNKNOWN" else ""))
     elif gate.exit_code() == 3:
@@ -1142,6 +1172,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             policy = json.loads(policy_raw.decode("utf-8"))
         except (OSError, ValueError) as e:
             return stop(f"cannot read policy {policy_path!r}: {e}")
+        shape = policy_shape_errors(policy)
+        if shape:
+            return stop(f"invalid policy {policy_path!r}: " + "; ".join(shape))
 
     gate = run_gate(paths, policy, fail_on, vendor)
 

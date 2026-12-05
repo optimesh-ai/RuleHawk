@@ -71,7 +71,9 @@ def test_asa_show_access_list_line_number_parses():
     # `show access-list` emits `access-list NAME line N extended ...`; the
     # `line N` token must not break parsing.
     aces, notes = parse_acls("access-list OUT line 1 extended permit tcp any any eq 80\n")
-    assert len(aces) == 1
+    # ASA 9.x unified ACL: `any` is IPv4 and IPv6, one ACE per family
+    # (outside review round 3).
+    assert len(aces) == 2 and {a.src.version for a in aces} == {4, 6}
     assert aces[0].action == "permit" and aces[0].proto == "tcp"
 
 
@@ -247,7 +249,7 @@ def test_log_and_asa_log_arguments_stay_exact():
         "access-list OUT extended deny ip any any log disable\n"
         "access-list OUT extended permit tcp any any eq 80 log default\n"
         "access-list OUT extended permit tcp any any eq 22 log-input\n")
-    assert len(aces) == 4
+    assert len(aces) == 8                       # each line in IPv4 and IPv6
     assert all(not a.imprecise for a in aces)
     assert not any("unrecognized" in n for n in notes)
 
@@ -285,7 +287,7 @@ def test_show_access_list_hitcnt_residue_fails_closed():
     aces, notes = parse_acls(
         "access-list OUT line 1 extended permit tcp any any eq 80 "
         "(hitcnt=1234) 0xabcd1234\n")
-    assert len(aces) == 1 and aces[0].imprecise is True
+    assert len(aces) == 2 and all(a.imprecise for a in aces)   # IPv4 + IPv6
     assert any("unrecognized trailing qualifier" in n for n in notes)
 
 

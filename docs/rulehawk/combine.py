@@ -174,9 +174,11 @@ def _load(path: str) -> Check:
             and fail_on in _FAIL_ON and worst in _SEVERITIES):
         return Check(label=name, verdict="UNKNOWN",
                      detail=f"`{name}` is an incomplete result record")
-    if fail_on == "none" and not passed:
+    if fail_on == "none" and not passed and code != 2:
         # Not enforced (0.4.1 gate): exit 0, and the record carries the real
-        # verdict, UNKNOWN or FAIL; it must agree with the report.
+        # verdict, UNKNOWN or FAIL; it must agree with the report. Exit 2
+        # (malformed input, or a gate that stopped) blocks in every mode and
+        # is read below like any other exit 2.
         rv = rec.get("verdict")
         ok = (rv in ("UNKNOWN", "FAIL") and code == 0
               and rec.get("enforced") is False

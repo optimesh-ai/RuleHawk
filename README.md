@@ -21,7 +21,8 @@ reads:
 The vendor is detected automatically.
 
 **What you get back:** findings, worst first. Each names the rule, its line in
-your file, why it is a problem and the change that fixes it. Add `--json` for
+your file, why it is a problem and, for some kinds, a suggested change (never
+a remove / move / reorder of rules). Add `--json` for
 machine-readable output; the exit code tells a CI job whether to stop. Given a
 small policy file ("CORP must not reach PCI"), it also checks that, and on a
 violation shows an example packet the rules let through.
@@ -68,10 +69,14 @@ One of the three findings it prints:
    rule : deny tcp any any eq 22
    line : 4
    cause: permit ip any any
-   why  : This deny NEVER takes effect — an earlier permit (rule 2) already
-          allows the same traffic. The traffic you meant to block is ALLOWED.
-   fix  : move rule 3 (line 4) above rule 2 (line 3)
+   why  : This deny NEVER takes effect — an earlier permit (rule 2, line 3)
+          already allows the same traffic. The traffic you meant to block is
+          ALLOWED.
 ```
+
+RuleHawk names a rule that never takes effect and the rule that shadows it.
+It does not tell you to remove, move or reorder rules: what to change is
+your call.
 
 Then `rulehawk edge-fw.txt` for one config, `rulehawk gate configs/` for a
 directory, `--json` for machines. The exit code is 1 on a critical/high
@@ -86,7 +91,7 @@ release, so it drops into CI. Every command uses one exit-code table:
 | config parsed to zero rules, unreadable or invalid input, usage | 2 | 2 | 2 (usage only) | the step fails (fail-closed) |
 | UNKNOWN (reason `fail-closed-stopgap`: this version of RuleHawk never gives an all-clear (PASS), even when it reports no blocking finding (see 'Read this first' in the README)) | 3 | 3 | 2 | `verdict=UNKNOWN`; the step fails |
 | ACCEPTED (reserved: not emitted until ACCEPTED ships) | 4 | 4 | 4 | not emitted; any code but 0 fails the step |
-| advisory: `gate --fail-on none`, or combine with no enforced check | n/a | 0, with the verdict (UNKNOWN or FAIL) reported | 0 | the step succeeds with a warning naming the verdict |
+| advisory: `gate --fail-on none`, or combine with no enforced check | n/a | 0, with the verdict (UNKNOWN or FAIL) reported; 2 on unreadable or malformed input or zero rules | 0 | the step succeeds with a warning naming the verdict |
 | `--help` | 0 | 0 | 0 | n/a |
 
 Precedence on `rulehawk FILE` and `rulehawk gate`: 2, then 1, then 3, then 4, then 0. The Actions never report an exit code as a PASS, and `comment/action.yml` fails its step only with `fail: true`.
@@ -102,8 +107,12 @@ change. The `rulehawk gate` subcommand audits many files at once and emits a SAR
 check at a severity threshold you choose:
 
 ```
-rulehawk gate firewall/**/*.txt --policy policy.json --fail-on high
+rulehawk gate 'firewall/**/*.txt' --policy policy.json --fail-on high
 ```
+
+Quote the pattern. Unquoted, the shell expands it first, and bash without
+`globstar` reads `**` as `*`, so files in deeper directories are silently left
+out of the audit. Quoted, RuleHawk expands `**` itself, at every depth.
 
 As a GitHub Action it's a **composite, pure-Python, zero-install** step (no Docker
 pull, no `pip install` — it runs from its own checkout; a full repo audits in
@@ -118,7 +127,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: optimesh-ai/RuleHawk@v1
         with:
-          configs: firewall/**/*.txt
+          configs: 'firewall/**/*.txt'
           policy:  .rulehawk/policy.json
           fail-on: high
 ```
@@ -249,7 +258,9 @@ For the whole fleet on every PR, set `evidence: true` on the Action — see
 - **Intent inversions** — a `permit` that never fires because an earlier `deny`
   covers it (silent connectivity loss), or a `deny` that never fires because an
   earlier `permit` covers it (silent security hole). Each cites the exact rule.
-- **Redundant rules** — safe-to-delete duplicates (with a cleanup plan).
+- **Redundant rules** — rules that never decide a packet because earlier
+  rules already match all of their traffic (an observation; RuleHawk gives
+  no remove / move / reorder advice).
 - **Overly-permissive** — `permit ip any any` and broad `any` rules.
 - **Dangerous exposure** — sensitive services (telnet/SMB/RDP/DB/...) permitted
   from `any` source.

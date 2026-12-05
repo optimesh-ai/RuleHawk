@@ -149,8 +149,9 @@ def test_empty_file_fails_closed_not_clean(tmp_path):
     assert not g.passed                         # fail-closed...
     assert g.exit_code() == 2                   # ...with the dedicated error code
     assert g.parse_failures == [fr]
-    # advisory mode (--fail-on none) is the explicit opt-out: never blocks.
-    assert gate.GateResult([fr], "none").exit_code() == 0
+    # Advisory mode (--fail-on none) does not go green on a file with no
+    # rules either (outside review round 3).
+    assert gate.GateResult([fr], "none").exit_code() == 2
 
 
 def test_unparsed_file_emits_sarif_parse_result(tmp_path):
@@ -167,7 +168,7 @@ def test_unparsed_file_emits_sarif_parse_result(tmp_path):
 def test_main_returns_2_on_unparseable(tmp_path):
     p = _write(str(tmp_path), "empty.acl", "! nothing\n")
     assert gate.main([p, "--fail-on", "high", "-q"]) == 2
-    assert gate.main([p, "--fail-on", "none", "-q"]) == 0   # advisory opt-out
+    assert gate.main([p, "--fail-on", "none", "-q"]) == 2   # advisory too
 
 
 # --------------------------------------------------------------------------- #

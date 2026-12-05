@@ -183,20 +183,17 @@ def to_text(findings: List[Finding], notes: List[str], n_rules: int,
             lines.append(f"   fix  : {f.fix}")
     lines.append("")
     lines += boundary_text(findings)
-    # Cleanup plan: the safe-to-delete (redundant) rules, collected. Both
-    # redundancy kinds belong here — "redundant" (covered by ONE earlier
+    # Redundant rules, collected: "redundant" (covered by ONE earlier
     # same-action rule) and "union-redundant" (covered by the UNION of several
-    # earlier same-action rules); the union message literally says "safe to
-    # remove", so omitting it would make the copy-into-ticket section
-    # under-report what the engine already proved deletable.
+    # earlier same-action rules). An observation only: this release line
+    # gives no remove / move / reorder advice.
     dead = [f for f in findings if f.kind in ("redundant", "union-redundant")]
     if dead:
         lines.append("")
         lines.append("-" * 64)
-        lines.append(f" Cleanup plan: {len(dead)} redundant rule(s) safe to remove:")
+        lines.append(f" Redundant rules: {len(dead)} rule(s) that never decide a "
+                     f"packet (an observation; no edit is advised):")
         for f in dead:
-            # Include the config file line when known so the operator can apply
-            # the deletion without grepping the config by hand.
             loc = f" (line {f.line})" if f.line else ""
             lines.append(f"   - {f.rule_id}{loc}: {f.rule}")
     if notes:

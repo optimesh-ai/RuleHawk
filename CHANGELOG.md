@@ -1,5 +1,87 @@
 # Changelog
 
+## Unreleased
+
+### No remove or reorder advice from a field RuleHawk does not model
+
+A PAN-OS rule that matches on a field RuleHawk does not model (source-user,
+HIP, source/destination device, URL category, schedule, a non-universal
+rule-type, target, a specific zone or application, negation,
+`application-default`, or a security profile on an allow rule) gets one parse
+note, `not assessed for removal or reordering: <fields> not modelled`, and
+takes part in no `redundant`, `intent-inversion-*` or `union-*` finding, as
+the earlier rule or the later one. Before, a deny restricted to
+`source-user known-user` made a later deny for everyone read as "safe to
+remove", and removing it opened the traffic. Fields that narrow the match
+(all of the above except a security profile) also make the rule imprecise,
+so a policy check over it is indeterminate, never a witness.
+
+### Malformed input exits 2
+
+A non-integer AWS `FromPort` / `ToPort`, a policy whose `src`, `dst` or
+`proto` is not a string, whose `zones` is not an object, or whose
+`must_not_reach` / `must_reach` is not a list, and any other input a parser
+cannot read, now give a one-line diagnostic and exit 2 (invalid input) from
+`rulehawk FILE`, `rulehawk gate` and the MCP tools, never a traceback and
+never exit 1. `rulehawk FILE --json` prints `{"status": "invalid_input", ...}`.
+An inverted AWS port range is widened to any port and marked imprecise.
+Malformed input exits 2 from the gate in every mode, advisory
+(`--fail-on none`) included, so an advisory Action step no longer goes green
+on a file RuleHawk could not read; a gate that stops early records verdict
+FAIL. A PAN-OS rule with a missing or unknown action is kept as an
+unreadable rule in IPv4 and IPv6 instead of being skipped.
+
+### No remove, move or reorder advice
+
+RuleHawk no longer tells you to remove, move or reorder a rule: no `fix`
+line on `redundant`, `union-redundant`, `intent-inversion-*` or `union-*`
+findings, no "safe to remove", and the text report's "Cleanup plan" is now
+a plain list of redundant rules. Those findings are observations: the rule
+that never decides a packet, and the rule (with its line) that decides it
+first. A wrong reading of one rule could otherwise turn into advice that
+opens traffic.
+
+A finding that a rule never takes effect needs the whole native rule (a
+PAN-OS address list, an ASA object-group, an iptables multiport match, a
+Junos term with a port list) to be matched first by other rules, and a
+check, with RuleHawk's own first-match evaluator over the rule's packet
+space in each address family, that the list without the rule decides
+every packet the same way. If the check cannot finish, or a rule that
+meets the space has a field RuleHawk does not model (or an `established`
+/ connection-state match), there is no such finding. A rule only partly
+shadowed is reported as partly dead (permit or deny), and a partly
+redundant rule is not reported.
+
+### ASA unified `any`, per-scope PAN-OS objects, Junos `replace:`
+
+- ASA named lists: a literal `any` is IPv4 and IPv6 (ASA 9.x unified ACLs);
+  `any4` / `any6` stay one family. `deny tcp any any eq 443` after a
+  `deny tcp any4 any4 eq 443` is no longer called a duplicate, and an IPv6
+  query no longer skips it.
+- PAN-OS: a rule's service is read from its own vsys / device-group, else
+  `shared`. In an export with more than one vsys / device-group, a service
+  defined only in another one is unresolved for the rule (indeterminate),
+  never borrowed; a name defined in two vsys resolves for each rule from
+  its own. An address-group defined differently in more than one scope is
+  unresolved, never the union of the definitions.
+- ASA object-group services: the address family is chosen per expanded
+  protocol, so an ICMP member is IPv4 only and an ICMPv6 member IPv6 only,
+  under `any`, `any4` and `any6`.
+- Junos: with a `replace:` copy of a filter, no dead-rule finding rests on
+  either copy, and the copies outside the `replace:` block are unreadable rules,
+  since which terms are in force depends on how the file is loaded.
+- `--fail-on none`: a file that parses to zero rules (an empty export, or a
+  pattern that matched an unrelated file) exits 2 with a FAIL record, like
+  malformed input.
+
+### Advisory mode says it is not a pass
+
+Under `--fail-on none` the gate's summary, PR comment and console now say
+"advisory mode: not a pass". docs/github-action.md lists what that mode does
+with UNKNOWN, FAIL and zero-rule files. Recursive globs in the README and the
+Action docs are quoted, and the quickstart activates its venv before the
+first bare `rulehawk` command.
+
 ## 0.4.2: Plain reason text for UNKNOWN
 
 ### What a clean run says (message text only)

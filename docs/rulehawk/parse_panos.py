@@ -66,6 +66,7 @@ from .model import ACE, ANY_PORTS, _PORTED, PortRange, _IPNet
 from .parse import _port_num  # reuse the Cisco/IANA service-name -> port map
 
 _ANY_NET: _IPNet = ipaddress.ip_network("0.0.0.0/0")
+_ANY_NET6: _IPNet = ipaddress.ip_network("::/0")
 
 # PAN-OS terminating actions -> RuleHawk action. allow => permit; deny/drop and
 # the reset-* family (drop + TCP reset) all => deny.
@@ -92,6 +93,26 @@ _RULE_FIELDS = frozenset({
     "rule-type", "icmp-unreachable", "hip-profiles", "uuid", "option",
     "qos", "target", "disable-server-response-inspection",
 })
+
+# Fields that never change which packets a rule matches or what it does to
+# them (logging, labels, ids). Every OTHER field that is not modelled below
+# (source-user, HIP, device, URL category, schedule, rule-type, target, a
+# security profile on an allow rule, or a field this table does not know) is
+# reported in a parse note and keeps the rule out of remove / reorder advice.
+_INERT_FIELDS = frozenset({
+    "log-start", "log-end", "log-setting", "description", "tag", "group-tag",
+    "uuid", "icmp-unreachable", "qos", "option",
+    "disable-server-response-inspection",
+})
+# Modelled (or already surfaced as imprecise) by `_build_rule` itself.
+_MODELLED_FIELDS = frozenset({
+    "from", "to", "source", "destination", "application", "service", "action",
+    "disabled", "negate-source", "negate-destination",
+})
+# Unmodelled fields whose ANY value matches everything (so `any` is exact).
+_ANY_IS_EXACT = frozenset({"source-user", "category", "source-hip",
+                           "destination-hip", "source-device",
+                           "destination-device", "hip-profiles"})
 
 # Cap the cartesian expansion of one rule so a pathological config can't blow up;
 # beyond it we widen every dimension to ANY (a superset) and mark the entry
@@ -180,11 +201,51 @@ def _parse_portspec(spec: str, label: str, key: str,
     return ranges, imprecise
 
 
+def _obj_scope(path: str) -> str:
+    """The scope of an object from the words between `set` and the object
+    keyword: "vsys1" for `vsys vsys1`, "DG" for `device-group DG`, "shared"
+    for `shared`, "" for a firewall-global object."""
+    w = path.split()
+    for i, t in enumerate(w[:-1]):
+        if t in ("vsys", "device-group"):
+            return w[i + 1]
+    return "shared" if "shared" in w else ""
+
+
+def services_for(scope: str, scoped, builtins, multi: bool, notes: List[str]):
+    """The service map a rule in `scope` sees: a definition in its own vsys /
+    device-group, else in `shared`, else a firewall-global one. In an export
+    with more than one vsys / device-group a name defined only in ANOTHER
+    scope is unresolved for the rule (None: imprecise), never borrowed. In a
+    single-scope export the one definition stands as before."""
+    out = dict(builtins)
+    for name, by in scoped.items():
+        if scope in by:
+            out[name] = by[scope]
+        elif "shared" in by:
+            out[name] = by["shared"]
+        elif "" in by and (scope == "" or not multi):
+            out[name] = by[""]
+        elif not multi and len(by) == 1:
+            out[name] = next(iter(by.values()))
+        elif name not in builtins:
+            out[name] = None
+            note = (f"PAN-OS service '{name}' is not defined in "
+                    f"{scope or 'the firewall-global scope'} or shared "
+                    f"(defined only in {', '.join(sorted(k or 'global' for k in by))}) "
+                    f"— unresolved for rules there (imprecise)")
+            if note not in notes:
+                notes.append(note)
+    return out
+
+
 def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
         Dict[str, Optional[Tuple[List[_IPNet], bool]]],
         Dict[str, Optional[List[str]]],
-        Dict[str, Optional[Tuple[str, List[PortRange], List[PortRange]]]]]:
-    """First pass: build address, address-group and service maps.
+        Dict[str, Optional[Tuple[str, List[PortRange], List[PortRange]]]],
+        Dict[str, Dict[str, Tuple[str, List[PortRange], List[PortRange]]]]]:
+    """First pass: build address, address-group and service maps (the last
+    two: builtin services, and user services per scope).
 
     Map value `None` means the object is KNOWN but cannot be reduced to an exact
     L3/L4 space (fqdn, ip-wildcard, dynamic group, service-group); referencing it
@@ -192,6 +253,8 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
     """
     addresses: Dict[str, Optional[Tuple[List[_IPNet], bool]]] = {}
     addr_groups: Dict[str, Optional[List[str]]] = {}
+    # name -> {scope: parsed definition}
+    scoped_services: "Dict[str, Dict[str, Tuple[str, List[PortRange], List[PortRange]]]]" = {}
     services: Dict[str, Optional[Tuple[str, List[PortRange], List[PortRange]]]] = dict(
         _BUILTIN_SERVICES)
     # Repeated `set service NAME protocol P port ...` lines APPEND on the device
@@ -199,7 +262,12 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
     # the ports the service matches (dropping one false-PASSes a must_not_reach on
     # it). Accumulate each service's definition tokens across lines and parse the
     # UNION once, mirroring the address-group member accumulation above.
-    service_defs: "Dict[str, List[str]]" = {}
+    service_defs: "Dict[str, Dict[str, List[str]]]" = {}   # name -> scope -> toks
+    group_scopes: "Dict[str, Dict[str, List[str]]]" = {}   # name -> scope -> members
+    # name -> (first scope, first definition), to spot a name defined with
+    # different values in more than one vsys / device-group.
+    addr_scope: "Dict[str, Tuple[str, tuple]]" = {}
+    conflicted: "set" = set()
 
     for toks in lines:
         if not toks or toks[0] != "set":
@@ -210,6 +278,24 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
             if k + 2 < len(toks):
                 name, kind = toks[k + 1], toks[k + 2]
                 rest = toks[k + 3:]
+                scope = " ".join(toks[1:k])
+                defn = (kind, tuple(rest))
+                prev = addr_scope.setdefault(name, (scope, defn))
+                if prev[0] != scope and prev[1] != defn:
+                    # The same name with different values in two vsys /
+                    # device-groups: objects are per scope, which RuleHawk
+                    # does not model, so neither value may stand in for the
+                    # other. Unresolved: referencing rules stay imprecise.
+                    if name not in conflicted:
+                        notes.append(f"PAN-OS address '{name}' is defined "
+                                     f"differently in more than one vsys / "
+                                     f"device-group — per-scope objects are "
+                                     f"not modelled (referencing rule imprecise)")
+                    addresses[name] = None
+                    conflicted.add(name)
+                    continue
+                if name in conflicted:
+                    continue
                 if kind == "ip-netmask" and rest:
                     try:
                         # ip_network() on a bare address yields the host route
@@ -246,6 +332,8 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
                     # would model a subset of the group. A group already marked
                     # unresolvable (None) stays unresolvable (superset).
                     members = [t for t in toks[k + 3:] if t not in ("[", "]")]
+                    group_scopes.setdefault(name, {}).setdefault(
+                        " ".join(toks[1:k]), []).extend(members)
                     prev = addr_groups.get(name)
                     if isinstance(prev, list):
                         prev.extend(members)
@@ -263,7 +351,8 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
                 # Concatenate this line's `protocol ... port ...` segment onto any
                 # prior lines for the same service; _parse_service_def then unions
                 # every `port` spec (and keeps a single protocol per service).
-                service_defs.setdefault(name, []).extend(toks[k + 2:])
+                service_defs.setdefault(name, {}).setdefault(
+                    " ".join(toks[1:k]), []).extend(toks[k + 2:])
             continue
         if "service-group" in toks:
             k = toks.index("service-group")
@@ -272,11 +361,23 @@ def _collect_objects(lines: List[List[str]], notes: List[str]) -> Tuple[
                              f"referencing rule marked imprecise")
             continue
 
-    # Parse each service's accumulated definition once (union of all its port
-    # members across lines). A user redefinition overrides a same-named builtin.
-    for name, deftoks in service_defs.items():
-        services[name] = _parse_service_def(deftoks, name, notes)
-    return addresses, addr_groups, services
+    # Parse each service's accumulated definition once per scope (union of
+    # all its port members across that scope's lines). Which definition a rule
+    # sees is decided per rule scope in `services_for` (own vsys, then
+    # `shared`); `services` here keeps only the builtins.
+    for name, by_scope in service_defs.items():
+        scoped_services[name] = {
+            _obj_scope(sc): _parse_service_def(toks, name, notes)
+            for sc, toks in by_scope.items()}
+    for name, by_scope in group_scopes.items():
+        if (len({tuple(sorted(v)) for v in by_scope.values()}) > 1
+                and isinstance(addr_groups.get(name), list)):
+            addr_groups[name] = None
+            notes.append(f"PAN-OS address-group '{name}' is defined "
+                         f"differently in more than one vsys / device-group — "
+                         f"per-scope objects are not modelled (referencing "
+                         f"rule imprecise)")
+    return addresses, addr_groups, services, scoped_services
 
 
 def _parse_service_def(toks: List[str], name: str, notes: List[str]
@@ -447,15 +548,44 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
         return seq
 
     act_vals = fields.get("action", [])
-    if not act_vals:
-        notes.append(f"PAN-OS rule {label} has no action — skipped")
-        return seq
-    action = _ACTION.get(act_vals[-1].lower())
+    action = _ACTION.get(act_vals[-1].lower()) if act_vals else None
     if action is None:
-        notes.append(f"unmodeled PAN-OS action '{act_vals[-1]}' in {label} — skipped")
+        # A rule whose action is missing (a partial export) or unknown is
+        # still a rule on the device: keep an opaque stand-in in its place,
+        # one per address family, so no search reads past it as if it were
+        # absent (IPv4 or IPv6).
+        notes.append(f"PAN-OS rule {label} has "
+                     + (f"unmodeled action '{act_vals[-1]}'" if act_vals
+                        else "no action")
+                     + " — kept as an unreadable rule (indeterminate)")
+        for net in (_ANY_NET, _ANY_NET6):
+            seq += 1
+            entries.append(ACE(seq=seq, action="deny", proto="ip", src=net,
+                               dst=net, imprecise=True,
+                               raw=f"rule {name}: action unreadable", acl=acl,
+                               line=line, unmodelled="action"))
         return seq
 
     imprecise = False
+    # Match fields read but not modelled: they keep the rule out of remove /
+    # reorder advice (ACE.unmodelled), and those that narrow the match also
+    # make it imprecise, so it never decides a policy search.
+    unmodelled: List[str] = []
+    for fk, fvals in fields.items():
+        if fk in _MODELLED_FIELDS or fk in _INERT_FIELDS:
+            continue
+        last = fvals[-1].lower() if fvals else ""
+        if fk in _ANY_IS_EXACT and all(v.lower() == "any" for v in fvals):
+            continue
+        if fk == "rule-type" and last == "universal":
+            continue
+        if fk == "profile-setting":
+            if action == "deny":
+                continue           # a security profile only inspects allowed traffic
+            unmodelled.append(fk)  # inspects (may block) allowed traffic; no narrowing
+            continue
+        unmodelled.append(fk)
+        imprecise = True
 
     # Zones: a specific from/to constrains the match in a dimension we don't
     # model -> over-approximation -> imprecise (the RH-3 line). `any` is exact.
@@ -463,6 +593,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
         zvals = fields.get(zk, [])
         if zvals and any(z != "any" for z in zvals):
             imprecise = True
+            unmodelled.append(f"{zk} zone")
             notes.append(f"PAN-OS '{zk}' zone {[z for z in zvals if z != 'any']} "
                          f"in {label} not modeled (L3/L4 over-approximation — "
                          f"marked imprecise, used conservatively)")
@@ -471,6 +602,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     app_vals = fields.get("application", [])
     if app_vals and any(a != "any" for a in app_vals):
         imprecise = True
+        unmodelled.append("application")
         notes.append(f"PAN-OS application {[a for a in app_vals if a != 'any']} "
                      f"in {label} not modeled (L7 match — marked imprecise)")
 
@@ -478,6 +610,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     for nk in ("negate-source", "negate-destination"):
         if fields.get(nk, []) and fields[nk][-1].lower() == "yes":
             imprecise = True
+            unmodelled.append(nk)
             if nk == "negate-source":
                 negate_src = True
             else:
@@ -502,6 +635,12 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
     if negate_dst:
         dsts, imp_d, unres_d = [_ANY_NET], False, False
     combos, imp_v = _resolve_service(fields.get("service", []), services, label, notes)
+    if "application-default" in fields.get("service", []):
+        unmodelled.append("service application-default")
+    if unmodelled:
+        notes.append(f"PAN-OS rule {label}: not assessed for removal or "
+                     f"reordering: {', '.join(unmodelled)} not modelled")
+    um = ", ".join(unmodelled)
 
     # Imprecision from ANY source other than unresolved src/dst names (zones,
     # application, negate-*, service, an over-approximated address entry) taints
@@ -567,14 +706,14 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
                         raw=_raw(name, action, proto, s, d,
                                  sp if ported else ANY_PORTS,
                                  dp if ported else ANY_PORTS),
-                        acl=acl, line=line))
+                        acl=acl, line=line, unmodelled=um))
         # Trailing opaque ACE covers the unresolved-name remainder.
         seq += 1
         entries.append(ACE(
             seq=seq, action=action, proto="ip",
             src=_ANY_NET, dst=_ANY_NET, imprecise=True,
             raw=f"rule {name}: {action} ip any -> any (unresolved address remainder)",
-            acl=acl, line=line))
+            acl=acl, line=line, unmodelled=um))
         notes.append(
             f"PAN-OS rule {label}: partially resolved address references — "
             f"{n_precise} exact ACE(s) + 1 opaque for unresolved names"
@@ -604,7 +743,7 @@ def _build_rule(name: str, fields: "Dict[str, List[str]]", seq: int,
                     stateful=False, imprecise=imprecise,
                     raw=_raw(name, action, proto, s, d,
                              sp if ported else ANY_PORTS, dp if ported else ANY_PORTS),
-                    acl=acl, line=line))
+                    acl=acl, line=line, unmodelled=um))
     return seq
 
 
@@ -664,7 +803,7 @@ def parse_panos(text: str) -> Tuple[List[ACE], List[str]]:
     notes: List[str] = []
     entries: List[ACE] = []
 
-    addresses, addr_groups, services = _collect_objects(lines, notes)
+    addresses, addr_groups, services, scoped = _collect_objects(lines, notes)
 
     # Second pass: accumulate each rule's fields (split across lines) keyed by
     # (scope, phase, name) so same-named rules in different vsys / device-groups
@@ -705,12 +844,18 @@ def parse_panos(text: str) -> Tuple[List[ACE], List[str]]:
             scope_order.append(scope)
         by_scope[scope].append(key)
 
+    # Scopes in the export (rule scopes and object scopes, `shared` and the
+    # firewall-global scope aside): more than one => per-scope services.
+    seen_scopes = {s for s in scope_order if s} | {
+        s for by in scoped.values() for s in by if s not in ("", "shared")}
+    multi = len(seen_scopes) > 1
     for scope in scope_order:
         acl = "security" if not scope else f"security/{scope}"
         seq = 0
+        svc = services_for(scope, scoped, services, multi, notes)
         for key in sorted(by_scope[scope], key=lambda kk: _PHASE_RANK[kk[1]]):
             seq = _build_rule(key[2], rules[key], seq, addresses, addr_groups,
-                              services, entries, notes, rule_lines.get(key, 0), acl)
+                              svc, entries, notes, rule_lines.get(key, 0), acl)
 
     if not entries and re.search(r"<\s*(?:rulebase|security|entry)\b", text):
         notes.append("PAN-OS XML config detected but not yet supported — export "

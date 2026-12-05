@@ -308,6 +308,38 @@ def _coerce_ports(raw) -> Optional[List[Optional[int]]]:
     return out
 
 
+def policy_shape_errors(policy) -> List[str]:
+    """Shape errors that make a policy file invalid input (exit 2 at every entry
+    point), as plain messages; [] when the shape is usable. Values that are
+    well-typed but wrong (an undefined zone name, a bad CIDR) are not shape
+    errors: check_segmentation reports those as `segmentation-error`."""
+    if not isinstance(policy, dict):
+        return ["the policy must be a JSON object with 'zones' and "
+                "'must_not_reach' / 'must_reach'"]
+    errs: List[str] = []
+    zones = policy.get("zones")
+    if zones is not None and not isinstance(zones, dict):
+        errs.append("'zones' must be an object of name -> [CIDR, ...]")
+    for d in ("must_not_reach", "must_reach"):
+        entries = policy.get(d)
+        if entries is None:
+            continue
+        if not isinstance(entries, list):
+            errs.append(f"'{d}' must be a list of assertion objects")
+            continue
+        for n, a in enumerate(entries, 1):
+            if not isinstance(a, dict):
+                continue           # reported per assertion by check_segmentation
+            for key in ("src", "dst"):
+                if key in a and not isinstance(a[key], str):
+                    errs.append(f"{d}[{n}].{key} must be a zone name (a string), "
+                                f"got {a[key]!r}")
+            if "proto" in a and a["proto"] is not None \
+                    and not isinstance(a["proto"], str):
+                errs.append(f"{d}[{n}].proto must be a string, got {a['proto']!r}")
+    return errs
+
+
 def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
     findings: List[Finding] = []
     if not isinstance(policy, dict):
@@ -316,6 +348,13 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
             "CANNOT EVALUATE: policy must be a JSON object with 'zones' and "
             "'must_not_reach'. No assertion was checked — no isolation is proven.",
             "fix the segmentation policy file")]
+    # Entry points reject a malformed shape as invalid input (exit 2) before
+    # calling here; a direct caller still gets an error, never a traceback.
+    shape = [e for e in policy_shape_errors(policy) if not e.startswith("'zones'")]
+    if shape:
+        return [_policy_error(
+            "policy", "CANNOT EVALUATE: invalid policy: " + "; ".join(shape)
+            + ". No assertion was checked.", "fix the segmentation policy file")]
 
     # Inter-zone (transit) segmentation is decided ONLY by ACEs that govern
     # forwarded traffic — iptables INPUT/OUTPUT are host in/out hooks that never
@@ -475,7 +514,8 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                             "connectivity-indeterminate", "medium",
                             f"Cannot prove {sname} is able to reach {dname} — "
                             f"rule {rule.seq} uses an unmodeled form "
-                            f"(neq/complex mask); review manually.",
+                            f"(e.g. neq, a complex mask, or a field named in "
+                            f"the parse notes); review manually.",
                             rule.raw,
                             fix="rewrite the rule with explicit ports/masks",
                             line=rule.line))
@@ -539,7 +579,8 @@ def check_segmentation(aces: List[ACE], policy: dict) -> List[Finding]:
                         "segmentation-indeterminate", "medium",
                         f"Cannot prove {sname} is isolated from {dname} — "
                         f"rule {rule.seq} uses an unmodeled form "
-                        f"(neq/complex mask); review manually.",
+                        f"(e.g. neq, a complex mask, or a field named in "
+                        f"the parse notes); review manually.",
                         rule.raw,
                         fix="rewrite the rule with explicit ports/masks",
                         line=rule.line))

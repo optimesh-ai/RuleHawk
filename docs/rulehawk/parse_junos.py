@@ -883,7 +883,8 @@ def _term_line_map(text: str) -> "dict":
 
 
 def _walk(toks: List[str], entries: List[ACE], notes: List[str],
-          term_lines: "dict", family: Optional[str]) -> None:
+          term_lines: "dict", family: Optional[str],
+          replaced: "Optional[dict]" = None) -> None:
     """Scan `toks` for filter definitions, tracking `family <name> {` context.
 
     Family blocks lexically wrap filter blocks (`firewall { family inet6 {
@@ -897,7 +898,22 @@ def _walk(toks: List[str], entries: List[ACE], notes: List[str],
         if toks[i] == "family" and i + 2 < n and toks[i + 2] == "{":
             fam = toks[i + 1]
             fam_body, i = _read_block(toks, i + 2)
-            _walk(fam_body, entries, notes, term_lines, fam)
+            _walk(fam_body, entries, notes, term_lines, fam, replaced)
+        elif (toks[i] == "replace:" and i + 3 < n and toks[i + 1] == "filter"
+                and toks[i + 3] == "{"):
+            # A `replace:` load tag: loaded with `load replace`, this copy
+            # replaces the whole filter; loaded otherwise, it merges. Which
+            # terms are in force depends on how the file is loaded, so every
+            # copy of the filter is kept as unmodelled (no remove / move
+            # advice) and the copies outside this block are kept as unreadable
+            # rules (they may not be in force).
+            fname = toks[i + 2]
+            fbody, i = _read_block(toks, i + 3)
+            start = len(entries)
+            _parse_filter(fname, fbody, entries, notes, term_lines, family)
+            if replaced is not None:
+                replaced.setdefault(fname, set()).update(
+                    id(a) for a in entries[start:])
         elif (toks[i] == "inactive:" and i + 3 < n and toks[i + 1] == "filter"
                 and toks[i + 3] == "{"):
             # An `inactive:`-marked filter is deactivated — NONE of its terms
@@ -1089,7 +1105,25 @@ def _parse_junos(text: str) -> Tuple[List[ACE], List[str]]:
     else:
         toks = _tokenize(text)
         term_lines = _term_line_map(text)
-        _walk(toks, entries, notes, term_lines, None)
+        replaced: dict = {}
+        _walk(toks, entries, notes, term_lines, None, replaced)
+        if replaced:
+            out = []
+            for a in entries:
+                if a.acl in replaced:
+                    if id(a) in replaced[a.acl]:
+                        a = dataclasses.replace(a, unmodelled="replace:")
+                    else:
+                        a = dataclasses.replace(a, unmodelled="replace:",
+                                                imprecise=True)
+                out.append(a)
+            entries = out
+            for fname in sorted(replaced):
+                notes.append(f"Junos filter {fname} has a `replace:` copy: "
+                             f"which terms are in force depends on how the "
+                             f"file is loaded; the other copies are kept as "
+                             f"unreadable rules and no remove / move advice "
+                             f"is given for the filter")
 
     if _SRX_POLICY_RE.search(text):
         notes.append("Junos SRX security policies (from-zone/to-zone) present — "
