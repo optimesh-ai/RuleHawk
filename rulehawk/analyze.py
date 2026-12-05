@@ -195,7 +195,10 @@ def _nets_overlap(a: ACE, b: ACE) -> bool:
 # list, an ASA object-group, an iptables multiport match, a Junos term with
 # a port list) carries its name in the ACE text ("rule NAME: ...", "term
 # NAME: ..."); otherwise every ACE from one source line is one native rule.
+# An AWS security-group entry is revoked one (protocol, ports, CIDR) at a
+# time, so each of its ACEs is its own rule (minified JSON puts all on line 1).
 _NATIVE_NAME = re.compile(r"^(rule|term) (.+?): ")
+_AWS_RAW = re.compile(r"^sg-\S+ (?:ingress|egress) ")
 
 
 def _native_key(a: ACE) -> tuple:
@@ -203,7 +206,7 @@ def _native_key(a: ACE) -> tuple:
     m = _NATIVE_NAME.match(a.raw)
     if m:
         return ("name", m.group(1), m.group(2))
-    if a.line:
+    if a.line and not _AWS_RAW.match(a.raw):
         return ("line", a.line)
     return ("seq", a.seq)
 
