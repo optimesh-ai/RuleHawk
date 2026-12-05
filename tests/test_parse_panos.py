@@ -47,7 +47,11 @@ def test_detect_routes_panos_not_cisco_or_junos():
 def test_happy_path_resolves_objects_to_aces():
     aces, notes = parse_panos(_POLICY_CFG)
     # allow-web expands over svc-web's two ports (80, 443) -> 2 ACEs; default-deny
-    # -> 1 ACE; total 3. Object names resolve to their CIDRs.
+    # -> 1 ACE; total 3. Object names resolve to their CIDRs. PAN-OS `any`
+    # also covers IPv6 (round 3): the any/any default-deny has an IPv6 twin.
+    v6 = [a for a in aces if a.src.version == 6]
+    assert [(a.action, a.src_any, a.dst_any) for a in v6] == [("deny", True, True)]
+    aces = [a for a in aces if a.src.version == 4]
     assert len(aces) == 3
     permits = [a for a in aces if a.action == "permit"]
     denies = [a for a in aces if a.action == "deny"]
@@ -166,6 +170,11 @@ def test_unresolved_service_marks_imprecise_not_silent_any():
     cfg = ("set rulebase security rules r from any to any source any destination "
            "any application any service svc-undefined action allow\n")
     aces, notes = parse_panos(cfg)
+    # PAN-OS `any` covers IPv4 and IPv6 (round 3): one IPv6 twin per entry.
+    v6 = [a for a in aces if a.src.version == 6]
+    aces = [a for a in aces if a.src.version == 4]
+    assert [(a.proto, a.dst_port, a.imprecise) for a in v6] == \
+        [(a.proto, a.dst_port, a.imprecise) for a in aces]
     assert len(aces) == 1
     a = aces[0]
     assert a.dst_port.is_any()        # fell back to ANY (service unresolved) ...
@@ -251,6 +260,11 @@ def test_builtin_service_https_stays_443():
     cfg = ("set rulebase security rules web from any to any source any "
            "destination any application any service service-https action allow\n")
     aces, _ = parse_panos(cfg)
+    # PAN-OS `any` covers IPv4 and IPv6 (round 3): one IPv6 twin per entry.
+    v6 = [a for a in aces if a.src.version == 6]
+    aces = [a for a in aces if a.src.version == 4]
+    assert [(a.proto, a.dst_port, a.imprecise) for a in v6] == \
+        [(a.proto, a.dst_port, a.imprecise) for a in aces]
     assert [(a.dst_port.lo, a.dst_port.hi) for a in aces] == [(443, 443)]
 
 
@@ -290,7 +304,10 @@ def test_mixed_static_group_unresolved_member_never_false_passes():
     """
     aces, notes = parse_panos(cfg)
     precise = [a for a in aces if not a.imprecise]
-    opaque = [a for a in aces if a.imprecise]
+    # PAN-OS `any` and the unresolved remainder cover IPv4 AND IPv6 (round 3):
+    # one opaque remainder per address family.
+    opaque = [a for a in aces if a.imprecise and a.src.version == 4]
+    assert sorted(a.src.version for a in aces if a.imprecise) == [4, 6]
     assert len(precise) == 1 and str(precise[0].src) == "192.168.5.0/24"
     assert len(opaque) == 1
     assert opaque[0].src_any and opaque[0].dst_any   # marker covers the remainder
@@ -313,8 +330,12 @@ def test_max_expand_widens_to_any_never_truncates():
         f"application any service svc-smb action allow\n"
     )
     aces, notes = parse_panos(cfg)
-    assert len(aces) == 1
-    assert aces[0].src_any and aces[0].imprecise is True
+    # The widened rule is any/any in both address families (round 3).
+    assert sorted(a.src.version for a in aces) == [4, 6]
+    assert all(a.src_any and a.imprecise for a in aces)
+    aces4 = [a for a in aces if a.src.version == 4]
+    assert len(aces4) == 1
+    assert aces4[0].src_any and aces4[0].imprecise is True
     assert any("widened" in n for n in notes)
     kinds = {f.kind for f in check_segmentation(aces, _SEG_POLICY)}
     assert "segmentation-unknown" not in kinds
@@ -348,10 +369,15 @@ def test_sctp_service_ports_kept_exact():
     set rulebase security rules b from any to any source any destination any application any service svc-sctp-sig action deny
     """
     aces, _ = parse_panos(cfg)
+    # PAN-OS `any` covers IPv4 and IPv6 (round 3): one IPv6 twin per entry.
+    v6 = [a for a in aces if a.src.version == 6]
+    aces = [a for a in aces if a.src.version == 4]
+    assert [(a.proto, a.dst_port, a.imprecise) for a in v6] == \
+        [(a.proto, a.dst_port, a.imprecise) for a in aces]
     assert [(a.proto, str(a.dst_port)) for a in aces] == [("sctp", "5000"),
                                                           ("sctp", "132")]
     assert all(a.imprecise is False for a in aces)
-    kinds = {f.kind for f in _analyze_aces(aces)}
+    kinds = {f.kind for f in _analyze_aces(aces + v6)}
     assert "intent-inversion-deny-dead" not in kinds
 
 
@@ -363,6 +389,11 @@ def test_ports_on_unported_protocol_widen_and_flag():
     set rulebase security rules r from any to any source any destination any application any service svc-weird action allow
     """
     aces, notes = parse_panos(cfg)
+    # PAN-OS `any` covers IPv4 and IPv6 (round 3): one IPv6 twin per entry.
+    v6 = [a for a in aces if a.src.version == 6]
+    aces = [a for a in aces if a.src.version == 4]
+    assert [(a.proto, a.dst_port, a.imprecise) for a in v6] == \
+        [(a.proto, a.dst_port, a.imprecise) for a in aces]
     assert len(aces) == 1
     assert aces[0].proto == "gre" and aces[0].dst_port.is_any()
     assert aces[0].imprecise is True
