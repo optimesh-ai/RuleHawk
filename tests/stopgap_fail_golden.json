@@ -6,10 +6,10 @@
   "findings": [
    {
     "cited": "access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
-    "fix": "remove rule 2 (line 2)",
+    "fix": "",
     "kind": "redundant",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.",
     "rule": "access-list OUT extended permit ip 10.1.2.0 255.255.255.0 any",
     "rule_id": "OUT:2",
     "severity": "low",
@@ -24,7 +24,7 @@
     "fp": "745f3f455200c033b761a902a3fe9fbb",
     "level": "note",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any\nFix: remove rule 2 (line 2)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
     "ruleId": "redundant"
    }
   ]
@@ -58,10 +58,10 @@
    },
    {
     "cited": "access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
-    "fix": "remove rule 2 (line 2)",
+    "fix": "",
     "kind": "redundant",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.",
     "rule": "access-list OUT extended permit ip 10.1.2.0 255.255.255.0 any",
     "rule_id": "OUT:2",
     "severity": "low",
@@ -78,7 +78,7 @@
     "fp": "745f3f455200c033b761a902a3fe9fbb",
     "level": "note",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any\nFix: remove rule 2 (line 2)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
     "ruleId": "redundant"
    },
    {
@@ -119,10 +119,10 @@
    },
    {
     "cited": "access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
-    "fix": "remove rule 2 (line 2)",
+    "fix": "",
     "kind": "redundant",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.",
     "rule": "access-list OUT extended permit ip 10.1.2.0 255.255.255.0 any",
     "rule_id": "OUT:2",
     "severity": "low",
@@ -139,7 +139,7 @@
     "fp": "745f3f455200c033b761a902a3fe9fbb",
     "level": "note",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any\nFix: remove rule 2 (line 2)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
     "ruleId": "redundant"
    },
    {
@@ -201,10 +201,10 @@
    },
    {
     "cited": "access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
-    "fix": "remove rule 2 (line 2)",
+    "fix": "",
     "kind": "redundant",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.",
     "rule": "access-list OUT extended permit ip 10.1.2.0 255.255.255.0 any",
     "rule_id": "OUT:2",
     "severity": "low",
@@ -222,7 +222,7 @@
     "fp": "745f3f455200c033b761a902a3fe9fbb",
     "level": "note",
     "line": 2,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any\nFix: remove rule 2 (line 2)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 1); it never decides a packet.\nCause: access-list OUT extended permit ip 10.0.0.0 255.0.0.0 any",
     "ruleId": "redundant"
    },
    {
@@ -680,7 +680,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.",
@@ -691,7 +691,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.",
@@ -702,10 +702,10 @@
    },
    {
     "cited": "permit tcp any any neq 80",
-    "fix": "remove rule 3 (line 3)",
+    "fix": "",
     "kind": "redundant",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.",
     "rule": "permit tcp any host 10.0.0.9 eq 443",
     "rule_id": "NEQ:3",
     "severity": "low",
@@ -714,8 +714,8 @@
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "none",
   "sarif_results": [
@@ -730,21 +730,21 @@
     "fp": "907dbce7051acf67f0eb711c513a87a7",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "907dbce7051acf67f0eb711c513a87a7:1",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "0860c68b112d86c281b89dc494aa85f4",
     "level": "note",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.\nCause: permit tcp any any neq 80\nFix: remove rule 3 (line 3)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.\nCause: permit tcp any any neq 80",
     "ruleId": "redundant"
    }
   ]
@@ -810,7 +810,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.",
@@ -821,7 +821,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.",
@@ -832,10 +832,10 @@
    },
    {
     "cited": "permit tcp any any neq 80",
-    "fix": "remove rule 3 (line 3)",
+    "fix": "",
     "kind": "redundant",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.",
     "rule": "permit tcp any host 10.0.0.9 eq 443",
     "rule_id": "NEQ:3",
     "severity": "low",
@@ -846,8 +846,8 @@
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 2 (line 2)\", \"kind\": \"segmentation-violation\", \"line\": 2, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 2.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"deny 203.0.113.0/24 -> 10.10.0.0/16 before rule 1 (line 2)\", \"kind\": \"segmentation-violation\", \"line\": 2, \"message\": \"SEGMENTATION VIOLATION (DMZ must not reach PCI): the ACL PERMITS 203.0.113.1 -> 10.10.0.1:1 (tcp) via rule 1.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"critical\", \"witness\": \"203.0.113.1 -> 10.10.0.1:1 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "samples/policy.json",
   "sarif_results": [
@@ -862,21 +862,21 @@
     "fp": "907dbce7051acf67f0eb711c513a87a7",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "907dbce7051acf67f0eb711c513a87a7:1",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "0860c68b112d86c281b89dc494aa85f4",
     "level": "note",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.\nCause: permit tcp any any neq 80\nFix: remove rule 3 (line 3)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.\nCause: permit tcp any any neq 80",
     "ruleId": "redundant"
    },
    {
@@ -935,7 +935,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.",
@@ -946,7 +946,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.",
@@ -957,10 +957,10 @@
    },
    {
     "cited": "permit tcp any any neq 80",
-    "fix": "remove rule 3 (line 3)",
+    "fix": "",
     "kind": "redundant",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.",
     "rule": "permit tcp any host 10.0.0.9 eq 443",
     "rule_id": "NEQ:3",
     "severity": "low",
@@ -970,8 +970,8 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 2 (line 2)\", \"kind\": \"segmentation-violation\", \"line\": 2, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 2.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "scripts/corpus/policy_corp_pci.json",
   "sarif_results": [
@@ -986,21 +986,21 @@
     "fp": "907dbce7051acf67f0eb711c513a87a7",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "907dbce7051acf67f0eb711c513a87a7:1",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "0860c68b112d86c281b89dc494aa85f4",
     "level": "note",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.\nCause: permit tcp any any neq 80\nFix: remove rule 3 (line 3)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.\nCause: permit tcp any any neq 80",
     "ruleId": "redundant"
    },
    {
@@ -1052,7 +1052,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.",
@@ -1063,7 +1063,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 2,
     "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.",
@@ -1074,10 +1074,10 @@
    },
    {
     "cited": "permit tcp any any neq 80",
-    "fix": "remove rule 3 (line 3)",
+    "fix": "",
     "kind": "redundant",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.",
     "rule": "permit tcp any host 10.0.0.9 eq 443",
     "rule_id": "NEQ:3",
     "severity": "low",
@@ -1087,8 +1087,8 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 2 (line 2)\", \"kind\": \"segmentation-violation\", \"line\": 2, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 2.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:2\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 2, \"message\": \"Sensitive service(s) permitted from ANY source: ftp, telnet.\", \"rule\": \"permit tcp any any neq 80\", \"rule_id\": \"NEQ:1\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -1103,21 +1103,21 @@
     "fp": "907dbce7051acf67f0eb711c513a87a7",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: ftp, telnet.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "907dbce7051acf67f0eb711c513a87a7:1",
     "level": "error",
     "line": 2,
-    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: docker, elasticsearch, etcd, kibana, ldap, memcached, mongodb, msrpc, mssql, mysql, netbios, nfs, oracle, postgres, rdp, redis, rexec, rlogin, rsh, smb, vnc, winrm, winrm-https.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "0860c68b112d86c281b89dc494aa85f4",
     "level": "note",
     "line": 3,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2); safe to remove.\nCause: permit tcp any any neq 80\nFix: remove rule 3 (line 3)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 2, line 2); it never decides a packet.\nCause: permit tcp any any neq 80",
     "ruleId": "redundant"
    },
    {
@@ -1857,7 +1857,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -1868,7 +1868,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -1882,7 +1882,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -1893,7 +1893,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -1904,7 +1904,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -1912,10 +1912,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -1925,11 +1925,11 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "none",
   "sarif_results": [
@@ -1937,35 +1937,35 @@
     "fp": "55137f93ab10a49b7e557e40fa47607e",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "a9d1c175189fccb8a396626408fd3b9c",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "c2d6427452e90518d2d7765d79f48370",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "75d1a634acaa37fc6c3485965a2071c8",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "5e9dbf280551be1b6d63e92b98bfe4c7",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -1979,7 +1979,7 @@
     "fp": "e3f6b6b0c5dd7df7f705f92d7ed8e9a7",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    }
   ]
@@ -2045,7 +2045,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -2056,7 +2056,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -2070,7 +2070,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -2081,7 +2081,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -2092,7 +2092,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -2100,10 +2100,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -2115,11 +2115,11 @@
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 8 (line 10)\", \"kind\": \"segmentation-violation\", \"line\": 10, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 8.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"deny 203.0.113.0/24 -> 10.10.0.0/16 before rule 9 (line 11)\", \"kind\": \"segmentation-violation\", \"line\": 11, \"message\": \"SEGMENTATION VIOLATION (DMZ must not reach PCI): the ACL PERMITS 203.0.113.1 -> 10.10.0.1 (ip) via rule 9.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"203.0.113.1 -> 10.10.0.1 (ip)\"}",
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "samples/policy.json",
   "sarif_results": [
@@ -2127,35 +2127,35 @@
     "fp": "55137f93ab10a49b7e557e40fa47607e",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "a9d1c175189fccb8a396626408fd3b9c",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "c2d6427452e90518d2d7765d79f48370",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "75d1a634acaa37fc6c3485965a2071c8",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "5e9dbf280551be1b6d63e92b98bfe4c7",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -2169,7 +2169,7 @@
     "fp": "e3f6b6b0c5dd7df7f705f92d7ed8e9a7",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    },
    {
@@ -2228,7 +2228,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -2239,7 +2239,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -2253,7 +2253,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -2264,7 +2264,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -2275,7 +2275,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -2283,10 +2283,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -2297,11 +2297,11 @@
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 8 (line 10)\", \"kind\": \"segmentation-violation\", \"line\": 10, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 8.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "scripts/corpus/policy_corp_pci.json",
   "sarif_results": [
@@ -2309,35 +2309,35 @@
     "fp": "55137f93ab10a49b7e557e40fa47607e",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "a9d1c175189fccb8a396626408fd3b9c",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "c2d6427452e90518d2d7765d79f48370",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "75d1a634acaa37fc6c3485965a2071c8",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "5e9dbf280551be1b6d63e92b98bfe4c7",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -2351,7 +2351,7 @@
     "fp": "e3f6b6b0c5dd7df7f705f92d7ed8e9a7",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    },
    {
@@ -2403,7 +2403,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -2414,7 +2414,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -2428,7 +2428,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -2439,7 +2439,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -2450,7 +2450,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -2458,10 +2458,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -2472,11 +2472,11 @@
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 8 (line 10)\", \"kind\": \"segmentation-violation\", \"line\": 10, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 8.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -2484,35 +2484,35 @@
     "fp": "55137f93ab10a49b7e557e40fa47607e",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "a9d1c175189fccb8a396626408fd3b9c",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "c2d6427452e90518d2d7765d79f48370",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "75d1a634acaa37fc6c3485965a2071c8",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "5e9dbf280551be1b6d63e92b98bfe4c7",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -2526,7 +2526,7 @@
     "fp": "e3f6b6b0c5dd7df7f705f92d7ed8e9a7",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    },
    {
@@ -4802,7 +4802,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -4813,7 +4813,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -4827,7 +4827,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -4838,7 +4838,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -4849,7 +4849,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -4857,10 +4857,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -4870,11 +4870,11 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "none",
   "sarif_results": [
@@ -4882,35 +4882,35 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "<tmp>",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -4924,7 +4924,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    }
   ]
@@ -4990,7 +4990,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -5001,7 +5001,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -5015,7 +5015,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -5026,7 +5026,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -5037,7 +5037,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -5045,10 +5045,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -5060,11 +5060,11 @@
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 8 (line 10)\", \"kind\": \"segmentation-violation\", \"line\": 10, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 8.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"deny 203.0.113.0/24 -> 10.10.0.0/16 before rule 9 (line 11)\", \"kind\": \"segmentation-violation\", \"line\": 11, \"message\": \"SEGMENTATION VIOLATION (DMZ must not reach PCI): the ACL PERMITS 203.0.113.1 -> 10.10.0.1 (ip) via rule 9.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"203.0.113.1 -> 10.10.0.1 (ip)\"}",
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "samples/policy.json",
   "sarif_results": [
@@ -5072,35 +5072,35 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "<tmp>",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -5114,7 +5114,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    },
    {
@@ -5173,7 +5173,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -5184,7 +5184,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -5198,7 +5198,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -5209,7 +5209,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -5220,7 +5220,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -5228,10 +5228,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -5242,11 +5242,11 @@
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 8 (line 10)\", \"kind\": \"segmentation-violation\", \"line\": 10, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 8.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "scripts/corpus/policy_corp_pci.json",
   "sarif_results": [
@@ -5254,35 +5254,35 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "<tmp>",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -5296,7 +5296,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    },
    {
@@ -5348,7 +5348,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 10,
     "message": "Sensitive service(s) permitted from ANY source: smb.",
@@ -5359,7 +5359,7 @@
    },
    {
     "cited": "",
-    "fix": "restrict the source, or remove if unused",
+    "fix": "restrict the source",
     "kind": "dangerous-exposure",
     "line": 6,
     "message": "Sensitive service(s) permitted from ANY source: rdp.",
@@ -5373,7 +5373,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit ip 192.168.5.0 0.0.0.255 any",
     "rule_id": "EDGE_IN:7",
     "severity": "high",
@@ -5384,7 +5384,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23",
     "rule_id": "EDGE_IN:3",
     "severity": "high",
@@ -5395,7 +5395,7 @@
     "fix": "",
     "kind": "intent-inversion-deny-dead",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.",
     "rule": "deny tcp any any eq 22",
     "rule_id": "EDGE_IN:10",
     "severity": "critical",
@@ -5403,10 +5403,10 @@
    },
    {
     "cited": "permit tcp any host 203.0.113.10 eq 443",
-    "fix": "remove rule 5 (line 7)",
+    "fix": "",
     "kind": "redundant",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.",
     "rule": "permit tcp host 198.51.100.5 host 203.0.113.10 eq 443",
     "rule_id": "EDGE_IN:5",
     "severity": "low",
@@ -5417,11 +5417,11 @@
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 8 (line 10)\", \"kind\": \"segmentation-violation\", \"line\": 10, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 8.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"replace with least-privilege permits + a default deny\", \"kind\": \"permit-any-any\", \"line\": 11, \"message\": \"permit ip any any \\u2014 allows ALL traffic; defeats the ACL.\", \"rule\": \"permit ip any any\", \"rule_id\": \"EDGE_IN:9\", \"severity\": \"critical\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"\", \"fix\": \"restrict the source, or remove if unused\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 10, \"message\": \"Sensitive service(s) permitted from ANY source: smb.\", \"rule\": \"permit tcp any any eq 445\", \"rule_id\": \"EDGE_IN:8\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"\", \"fix\": \"restrict the source\", \"kind\": \"dangerous-exposure\", \"line\": 6, \"message\": \"Sensitive service(s) permitted from ANY source: rdp.\", \"rule\": \"permit tcp any any eq 3389\", \"rule_id\": \"EDGE_IN:4\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny ip 192.168.0.0 0.0.255.255 any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 9, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit ip 192.168.5.0 0.0.0.255 any\", \"rule_id\": \"EDGE_IN:7\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"deny tcp 10.0.0.0 0.255.255.255 any eq 23\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 5, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"permit tcp 10.0.0.0 0.255.255.255 host 203.0.113.10 eq 23\", \"rule_id\": \"EDGE_IN:3\", \"severity\": \"high\", \"witness\": \"\"}",
+   "{\"cited\": \"permit ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-deny-dead\", \"line\": 12, \"message\": \"This deny NEVER takes effect \\u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\", \"rule\": \"deny tcp any any eq 22\", \"rule_id\": \"EDGE_IN:10\", \"severity\": \"critical\", \"witness\": \"\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -5429,35 +5429,35 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 5,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny tcp 10.0.0.0 0.255.255.255 any eq 23",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 6,
-    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: rdp.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
     "fp": "<tmp>",
     "level": "note",
     "line": 7,
-    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1); safe to remove.\nCause: permit tcp any host 203.0.113.10 eq 443\nFix: remove rule 5 (line 7)",
+    "message": "Rule is redundant \u2014 fully covered by an earlier permit (rule 1, line 3); it never decides a packet.\nCause: permit tcp any host 203.0.113.10 eq 443",
     "ruleId": "redundant"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 9,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 6, line 8) already drops the same traffic. Likely a silent connectivity loss.\nCause: deny ip 192.168.0.0 0.0.255.255 any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
     "fp": "<tmp>",
     "level": "error",
     "line": 10,
-    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source, or remove if unused",
+    "message": "Sensitive service(s) permitted from ANY source: smb.\nFix: restrict the source",
     "ruleId": "dangerous-exposure"
    },
    {
@@ -5471,7 +5471,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 12,
-    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
+    "message": "This deny NEVER takes effect \u2014 an earlier permit (rule 9, line 11) already allows the same traffic. The traffic you meant to block is ALLOWED.\nCause: permit ip any any",
     "ruleId": "intent-inversion-deny-dead"
    },
    {
@@ -5493,7 +5493,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22",
     "rule_id": "PCI-EDGE:5",
     "severity": "high",
@@ -5502,7 +5502,7 @@
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "none",
   "sarif_results": [
@@ -5510,7 +5510,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
     "ruleId": "intent-inversion-permit-dead"
    }
   ]
@@ -5547,7 +5547,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22",
     "rule_id": "PCI-EDGE:5",
     "severity": "high",
@@ -5557,7 +5557,7 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 3 (line 4)\", \"kind\": \"segmentation-violation\", \"line\": 4, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 3.\", \"rule\": \"term ALLOW-WEB: permit tcp 10.20.0.0/16 -> 10.10.0.0/16 dport 445\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "samples/policy.json",
   "sarif_results": [
@@ -5565,7 +5565,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
@@ -5609,7 +5609,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22",
     "rule_id": "PCI-EDGE:5",
     "severity": "high",
@@ -5619,7 +5619,7 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 3 (line 4)\", \"kind\": \"segmentation-violation\", \"line\": 4, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 3.\", \"rule\": \"term ALLOW-WEB: permit tcp 10.20.0.0/16 -> 10.10.0.0/16 dport 445\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "scripts/corpus/policy_corp_pci.json",
   "sarif_results": [
@@ -5627,7 +5627,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
@@ -5713,7 +5713,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22",
     "rule_id": "PCI-EDGE:5",
     "severity": "high",
@@ -5725,7 +5725,7 @@
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 3 (line 4)\", \"kind\": \"segmentation-violation\", \"line\": 4, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 3.\", \"rule\": \"term ALLOW-WEB: permit tcp 10.20.0.0/16 -> 10.10.0.0/16 dport 445\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
    "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 16, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"term NEVER-REACHED: permit tcp 10.30.0.0/16 -> 0.0.0.0/0 dport 22\", \"rule_id\": \"PCI-EDGE:5\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -5733,7 +5733,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 16,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 4, line 13) already drops the same traffic. Likely a silent connectivity loss.\nCause: term DEFAULT: deny ip 0.0.0.0/0 -> 0.0.0.0/0",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
@@ -5769,7 +5769,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389",
     "rule_id": "PCI-EDGE:3",
     "severity": "high",
@@ -5778,7 +5778,7 @@
   ],
   "gate_exit_high": 1,
   "gate_violations": [
-   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "none",
   "sarif_results": [
@@ -5786,7 +5786,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
     "ruleId": "intent-inversion-permit-dead"
    }
   ]
@@ -5823,7 +5823,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389",
     "rule_id": "PCI-EDGE:3",
     "severity": "high",
@@ -5833,7 +5833,7 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 6)\", \"kind\": \"segmentation-violation\", \"line\": 6, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 445\", \"rule_id\": \"PCI-EDGE:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "samples/policy.json",
   "sarif_results": [
@@ -5841,7 +5841,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
@@ -5885,7 +5885,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389",
     "rule_id": "PCI-EDGE:3",
     "severity": "high",
@@ -5895,7 +5895,7 @@
   "gate_exit_high": 1,
   "gate_violations": [
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 6)\", \"kind\": \"segmentation-violation\", \"line\": 6, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 445\", \"rule_id\": \"PCI-EDGE:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
-   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "scripts/corpus/policy_corp_pci.json",
   "sarif_results": [
@@ -5903,7 +5903,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {
@@ -5989,7 +5989,7 @@
     "fix": "",
     "kind": "intent-inversion-permit-dead",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.",
     "rule": "30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389",
     "rule_id": "PCI-EDGE:3",
     "severity": "high",
@@ -6001,7 +6001,7 @@
    "{\"cited\": \"\", \"fix\": \"deny 10.20.0.0/16 -> 10.10.0.0/16 port 445 before rule 1 (line 6)\", \"kind\": \"segmentation-violation\", \"line\": 6, \"message\": \"SEGMENTATION VIOLATION (CORP must not reach PCI): the ACL PERMITS 10.20.0.1 -> 10.10.0.1:445 (tcp) via rule 1.\", \"rule\": \"10 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 445\", \"rule_id\": \"PCI-EDGE:1\", \"severity\": \"critical\", \"witness\": \"10.20.0.1 -> 10.10.0.1:445 (tcp)\"}",
    "{\"cited\": \"\", \"fix\": \"permit 10.20.0.1 -> 203.0.113.1:443 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (CORP must reach DMZ on tcp/[443]): no ruleset permits 10.20.0.1 -> 203.0.113.1:443 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"CORP->DMZ/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
    "{\"cited\": \"\", \"fix\": \"permit 203.0.113.1 -> 10.10.0.1:1433 in the ruleset governing this path\", \"kind\": \"connectivity-broken\", \"line\": 0, \"message\": \"CONNECTIVITY BROKEN (DMZ must reach PCI on tcp/[1433]): no ruleset permits 203.0.113.1 -> 10.10.0.1:1433 (tcp) \\u2014 this part of the deployment flow is dropped at the filter layer.\", \"rule\": \"\", \"rule_id\": \"DMZ->PCI/tcp\", \"severity\": \"high\", \"witness\": \"\"}",
-   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
+   "{\"cited\": \"20 deny ip any any\", \"fix\": \"\", \"kind\": \"intent-inversion-permit-dead\", \"line\": 8, \"message\": \"This permit NEVER takes effect \\u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\", \"rule\": \"30 permit tcp 10.20.0.0/16 10.10.0.0/16 eq 3389\", \"rule_id\": \"PCI-EDGE:3\", \"severity\": \"high\", \"witness\": \"\"}"
   ],
   "policy": "must_reach",
   "sarif_results": [
@@ -6009,7 +6009,7 @@
     "fp": "<tmp>",
     "level": "error",
     "line": 8,
-    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
+    "message": "This permit NEVER takes effect \u2014 an earlier deny (rule 2, line 7) already drops the same traffic. Likely a silent connectivity loss.\nCause: 20 deny ip any any",
     "ruleId": "intent-inversion-permit-dead"
    },
    {

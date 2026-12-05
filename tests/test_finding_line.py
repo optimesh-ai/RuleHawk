@@ -184,7 +184,8 @@ def test_segmentation_violation_carries_correct_line():
 # ---------------------------------------------------------------------------
 
 def test_fix_string_redundant_includes_line():
-    # rule 2 (line 3) is redundant; fix must say "remove rule 2 (line 3)".
+    # rule 2 (line 3) is redundant. No remove / move / reorder advice in this release line (outside review round 3, fail-closed form):
+    # the finding sits on line 3 and cites the covering rule's line 2.
     text = (
         "ip access-list extended T\n"               # line 1
         " permit ip 10.0.0.0 0.255.255.255 any\n"  # line 2 → seq 1
@@ -194,8 +195,9 @@ def test_fix_string_redundant_includes_line():
     findings = analyze(aces)
     red = [f for f in findings if f.kind == "redundant"]
     assert red, "expected a redundant finding"
-    assert "(line 3)" in red[0].fix, (
-        f"redundant fix must cite the covered rule's file line, got: {red[0].fix!r}")
+    assert red[0].line == 3, red[0]
+    assert "rule 1, line 2" in red[0].message, red[0].message
+    assert red[0].fix == ""
 
 
 def test_fix_string_intent_inversion_permit_dead_cites_both_lines():

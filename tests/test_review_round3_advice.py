@@ -150,12 +150,15 @@ _WHOLE = ("access-list EDGE extended deny tcp host 192.0.2.10 host 198.51.100.20
           "access-list EDGE extended permit tcp 192.0.2.0 255.255.255.0 host 198.51.100.20 eq 443\n")
 
 
-def test_removal_advice_kept_when_proven(tmp_path, capsys):
+def test_redundant_finding_kept_when_proven(tmp_path, capsys):
+    # The proven-dead duplicate is still reported, as an observation only
+    # (No remove / move / reorder advice in this release line (outside review round 3, fail-closed form)).
     p = tmp_path / "whole.cfg"
     p.write_text(_WHOLE)
     rc = cli.main([str(p), "--json"])
     d = json.loads(capsys.readouterr().out)
-    assert [f["kind"] for f in _advice(d)] == ["redundant"], d["findings"]
+    assert [f["kind"] for f in d["findings"] if f.get("line") == 2] == ["redundant"], d["findings"]
+    assert not _advice(d), d["findings"]
 
 
 def test_no_removal_advice_when_the_proof_cannot_run(tmp_path, capsys, monkeypatch):

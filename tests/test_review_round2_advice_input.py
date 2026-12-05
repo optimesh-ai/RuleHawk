@@ -111,7 +111,8 @@ def test_no_removal_advice_for_a_partly_shadowed_junos_term(capsys):
 
 def test_removal_advice_kept_when_the_whole_native_rule_is_shadowed(capsys, tmp_path):
     # Control: both object-group members are already denied by earlier rules,
-    # so removing the group ACE changes no packet. The advice stays.
+    # so the group ACE never decides a packet. The finding stays, without
+    # advice (No remove / move / reorder advice in this release line (outside review round 3, fail-closed form)).
     cfg = tmp_path / "asa-whole.cfg"
     cfg.write_text(
         "object-group network PAIR\n"
@@ -122,8 +123,9 @@ def test_removal_advice_kept_when_the_whole_native_rule_is_shadowed(capsys, tmp_
         "access-list EDGE extended deny tcp object-group PAIR host 198.51.100.20 eq 443\n"
         "access-list EDGE extended permit tcp 192.0.2.0 255.255.255.0 host 198.51.100.20 eq 443\n")
     rc, d = _run(capsys, str(cfg))
-    adv = _advice(d["findings"], 6)
-    assert adv and all(f["kind"] == "redundant" for f in adv), d["findings"]
+    red = [f for f in d["findings"] if f.get("line") == 6]
+    assert red and all(f["kind"] == "redundant" for f in red), d["findings"]
+    assert not _advice(d["findings"]), d["findings"]
 
 
 # --------------------------------------------------------------------------- #
