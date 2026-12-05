@@ -26,7 +26,11 @@ import ipaddress
 import re
 from typing import Dict, List, Optional, Set, Tuple
 
-_Bind = Tuple[str, str]                 # (interface, direction)
+_Bind = Tuple[str, str, str]            # (interface, direction, family)
+# family: "4" or "6" when the binding statement filters one address family
+# only (IOS `ip access-group` / `ipv6 traffic-filter`, Junos `family inet` /
+# `family inet6`), "" when it filters both (an ASA unified access-group) or
+# the reader cannot tell.
 
 _ROLE_RE = [
     # (regex on a stripped line, role) — the list name is group 1.
@@ -39,7 +43,7 @@ _ROLE_RE = [
     (re.compile(r"(?i)^capture\s+\S+.*\baccess-list\s+(\S+)"), "capture"),
 ]
 _IF_ACG = re.compile(
-    r"(?i)^(?:ip|ipv4|ipv6)\s+(?:port\s+)?(?:access-group|traffic-filter)\s+(\S+)"
+    r"(?i)^(ip|ipv4|ipv6)\s+(?:port\s+)?(?:access-group|traffic-filter)\s+(\S+)"
     r"\s+(in|out|ingress|egress)\b")
 _ASA_ACG = re.compile(r"(?i)^access-group\s+(\S+)\s+(?:(in|out)\s+interface\s+(\S+)|"
                       r"(global))")
@@ -109,15 +113,16 @@ def ios_bindings(text: str, names: Set[str]):
                 continue
             m = _IF_ACG.match(line)
             if m:
-                d = {"ingress": "in", "egress": "out"}.get(m.group(2).lower(),
-                                                           m.group(2).lower())
-                binds.setdefault(m.group(1), []).append((cur_if, d))
+                d = {"ingress": "in", "egress": "out"}.get(m.group(3).lower(),
+                                                           m.group(3).lower())
+                fam = "6" if m.group(1).lower() == "ipv6" else "4"
+                binds.setdefault(m.group(2), []).append((cur_if, d, fam))
                 seen = True
                 continue
         m = _ASA_ACG.match(line)
         if m:
             d = "global" if m.group(4) else m.group(2).lower()
-            binds.setdefault(m.group(1), []).append((m.group(3) or "*", d))
+            binds.setdefault(m.group(1), []).append((m.group(3) or "*", d, ""))
             seen = True
             continue
         m = _MATCH.match(line)
@@ -133,7 +138,7 @@ def ios_bindings(text: str, names: Set[str]):
                     if role:
                         roles.setdefault(nm, set()).add(role)
                     else:            # VACL, inspect class: a filter we cannot place
-                        binds.setdefault(nm, []).append(("?", "any"))
+                        binds.setdefault(nm, []).append(("?", "any", ""))
             continue
         hit = False
         for rx, role in _ROLE_RE:
@@ -154,12 +159,12 @@ def ios_bindings(text: str, names: Set[str]):
         # Any other reference to a list: somewhere it may filter traffic.
         for k in range(1, len(toks)):
             if toks[k] in names and toks[k - 1].lower() in _REF_WORDS:
-                binds.setdefault(toks[k], []).append(("?", "any"))
+                binds.setdefault(toks[k], []).append(("?", "any", ""))
                 seen = True
     if not seen:
         return None
     for nm, bl in binds.items():
-        binds[nm] = [(alias.get(i, i), d) for i, d in bl]
+        binds[nm] = [(alias.get(i, i), d, f) for i, d, f in bl]
     return binds, roles, ifaces
 
 
@@ -202,7 +207,12 @@ def junos_bindings(text: str, names: Set[str]):
     for flat in _junos_flat(text):
         if flat[:1] == ["logical-systems"] and len(flat) > 2:
             flat = flat[2:]
-        flat = [t for t in flat if t != "inactive:"]
+        if "inactive:" in flat:
+            # The statement (or a block above it) is deactivated: it is not
+            # in force on the device, so it binds and addresses nothing.
+            if flat[:1] == ["interfaces"]:
+                seen = True
+            continue
         if flat[:1] == ["interfaces"] and len(flat) >= 3:
             seen = True
             ifn, rest = flat[1], flat[2:]
@@ -211,6 +221,7 @@ def junos_bindings(text: str, names: Set[str]):
                 unit, rest = rest[1], rest[2:]
             if rest[:1] != ["family"] or len(rest) < 3:
                 continue
+            fam = {"inet": "4", "inet6": "6"}.get(rest[1], "")
             key, rest = f"{ifn}.{unit}", rest[2:]
             ifaces.setdefault(key, [])
             if rest[0] == "address" and len(rest) >= 2:
@@ -226,18 +237,18 @@ def junos_bindings(text: str, names: Set[str]):
                     if ifn.startswith("lo"):
                         roles.setdefault(nm, set()).add("routing-engine (lo0)")
                     else:
-                        binds.setdefault(nm, []).append((key, d))
+                        binds.setdefault(nm, []).append((key, d, fam))
             continue
         if flat[:1] in (["firewall"], ["policy-options"]):
             continue
         if flat[:1] == ["apply-groups"]:
             seen = True
             for nm in names:          # inherited config may bind any filter
-                binds.setdefault(nm, []).append(("?", "any"))
+                binds.setdefault(nm, []).append(("?", "any", ""))
             continue
         for t in flat:
             if t in names:
-                binds.setdefault(t, []).append(("?", "any"))
+                binds.setdefault(t, []).append(("?", "any", ""))
     return (binds, roles, ifaces) if seen else None
 
 
@@ -270,26 +281,103 @@ def _where(net, table) -> Optional[str]:
     return hits[0] if len(hits) == 1 else None
 
 
+def pieces(net, table) -> List[Tuple[object, Optional[str]]]:
+    """Split `net` by the file's connected subnets: [(piece, interface or
+    None)]. A piece inside exactly one interface subnet is placed there; the
+    rest of `net` (routed address space, or subnets that overlap each other)
+    is unplaced (None)."""
+    if table is None:
+        return [(net, None)]
+    cands = []
+    for _, nets in table:
+        for n in nets:
+            if n.version == net.version and n.overlaps(net):
+                c = net if net.subnet_of(n) else n
+                if c not in cands:
+                    cands.append(c)
+    placed, loose = [], []
+    for c in cands:
+        if any(o is not c and o.overlaps(c) for o in cands):
+            loose.append(c)
+        else:
+            placed.append((c, _where(c, table)))
+    rest = [net]
+    for c in cands:
+        nxt = []
+        for r in rest:
+            if r.subnet_of(c):
+                continue
+            if c.subnet_of(r):
+                nxt.extend(r.address_exclude(c))
+            else:
+                nxt.append(r)
+        rest = nxt
+    unplaced = list(ipaddress.collapse_addresses(loose)) + rest
+    return placed + [(u, None) for u in unplaced]
+
+
+def table_of(applied):
+    """The interface table recorded with a list's bindings (None if bare)."""
+    return None if applied is None else applied[1]
+
+
+def bind_state(applied, ingress: Optional[str], egress: Optional[str],
+               version: int) -> Tuple[str, str, bool]:
+    """(state, direction, is_global) for a list with `applied`, on a packet of
+    IP `version` that enters on `ingress` and leaves on `egress` (None: not
+    placed by the file). state "applies" | "maybe" | "no"; direction "in" |
+    "out" | "any" of the binding behind that state. A binding of the other
+    address family does not filter the packet. An ASA `global` binding is
+    reported apart (is_global): it is consulted after the ingress interface's
+    own list, before its implicit deny."""
+    if applied is None:
+        return "applies", "any", False
+    binds, table = applied
+    best, bdir, glob = "no", "any", False
+    # A packet the file does not place still crosses one of its interfaces:
+    # a list bound in one direction on EVERY interface the file shows filters
+    # it in that direction.
+    names = {n for n, _ in table}
+    for d in ("in", "out"):
+        if (ingress if d == "in" else egress) is None and names and names <= {
+                i for i, dd, fam in binds
+                if dd == d and (not fam or fam == str(version))}:
+            return "applies", d, any(dd == "global" for _, dd, _ in binds)
+    for iface, d, fam in binds:
+        if fam and fam != str(version):
+            continue
+        if d == "global":
+            glob = True
+            continue
+        if d == "any":
+            if best == "no":
+                best, bdir = "maybe", "any"
+            continue
+        here, there = (ingress, egress) if d == "in" else (egress, ingress)
+        if here is not None:
+            if here == iface:
+                return "applies", d, glob
+            continue
+        if there is not None and there == iface:
+            continue                  # bound on the far end, other direction
+        if best == "no":
+            best, bdir = "maybe", d
+    return best, bdir, glob
+
+
+def has_ingress_list(applied, version: int) -> bool:
+    """Does the list carry an interface `in` binding of this family?"""
+    return applied is not None and any(
+        d == "in" and (not fam or fam == str(version))
+        for _, d, fam in applied[0])
+
+
 def path_state(applied, src, dst) -> str:
     """"applies" | "maybe" | "no": does a list with `applied` filter packets
     from `src` to `dst`? None (bare ruleset) applies, as before."""
     if applied is None:
         return "applies"
-    binds, table = applied
-    ingress, egress = _where(src, table), _where(dst, table)
-    best = "no"
-    for iface, d in binds:
-        if d == "global":
-            return "applies"
-        if d == "any":
-            best = "maybe"
-            continue
-        here, there = (ingress, egress) if d == "in" else (egress, ingress)
-        if here is not None:
-            if here == iface:
-                return "applies"
-            continue
-        if there is not None and there == iface:
-            continue                  # bound on the far end, other direction
-        best = "maybe"
-    return best
+    table = applied[1]
+    st, _, glob = bind_state(applied, _where(src, table), _where(dst, table),
+                             src.version)
+    return "applies" if glob else st

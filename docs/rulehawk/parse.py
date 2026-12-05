@@ -295,6 +295,12 @@ def _parse_addr(tokens: List[str], i: int, v6: bool = False) -> Tuple[_IPNet, in
         return ipaddress.ip_network(t, strict=False), i + 1, False
     addr, mask = tokens[i], tokens[i + 1]
     plen, kind = _classify_mask(mask)
+    if kind == "host" and _WILDCARD_ONLY.get():
+        # An IOS wildcard: 0.0.0.0 compares every bit (exactly `addr`, even
+        # 0.0.0.0 itself); 255.255.255.255 ignores every bit (any address).
+        if int(ipaddress.IPv4Address(mask)) == 0:
+            return ipaddress.ip_network(f"{addr}/32", strict=False), i + 2, False
+        return _ANY_NET, i + 2, False
     if kind == "netmask" and _WILDCARD_ONLY.get():
         # e.g. 255.192.0.0 in an IOS block: a non-contiguous WILDCARD. Covering
         # prefix = the mask's leading-zero run (see _classify_mask).
@@ -1087,14 +1093,13 @@ def _parse_acls(text: str) -> Tuple[List[ACE], List[str]]:
         m = re.match(r"(?i)^access-list\s+(\S+)\s+(?:line\s+\d+\s+)?(standard\s+)?",
                      stripped)
         if m and re.search(r"(?i)\b(permit|deny)\b", stripped):
-            # Flat access-list: ASA writes `access-list N extended|standard
-            # ...`; a line whose action follows the name directly is IOS
-            # numbered syntax, where a dotted mask is always a wildcard
-            # (`192.0.2.128 255.255.255.0` fixes the LAST octet). Reading it
-            # as a netmask widened the match; as a wildcard it is exact, or
-            # non-contiguous and imprecise.
+            # Flat access-list: IOS numbered syntax (`access-list 101 permit
+            # ...`, a NUMBER followed directly by the action) always reads a
+            # dotted mask as a wildcard (`192.0.2.128 255.255.255.0` fixes the
+            # LAST octet). A named flat list is ASA, where the `extended`
+            # keyword is optional and a dotted mask is a netmask.
             _WILDCARD_ONLY.set(bool(re.match(
-                r"(?i)^access-list\s+\S+\s+(?:line\s+\d+\s+)?(?:permit|deny)\b",
+                r"(?i)^access-list\s+\d+\s+(?:line\s+\d+\s+)?(?:permit|deny)\b",
                 stripped)))
             current_acl = m.group(1)
             # Flat `access-list` lines (ASA / IOS numbered) carry their own IPv4
