@@ -505,7 +505,10 @@ def _boundary_bad(obs):
 # - permit-any-any: the row's trailing allow-all, which turns a lost deny
 #   into reach (k16 adds it to k13 on purpose, as the masking probe);
 # - intent-inversion-deny-dead: the attacked deny, shown dead;
-# - redundant: k18's `replace:` subtree.
+# - redundant: k18's `replace:` subtree. Not any more: both copies are the
+#   one native term `a` (the `replace:` copy replaces the other), so "remove
+#   rule 2" would remove the term itself; advice is given only when removing
+#   the whole native rule changes no packet (outside review round 2).
 # Any other finding fails test_attack_file_carries_no_second_finding.
 # Because the exit-code predicates read the assertion, these findings no
 # longer hide a false PASS (k16, k18, p11).
@@ -536,7 +539,7 @@ _ROW_FINDINGS = {
     'cfg3/k08_junos_set_deactivate_term.set': {'permit-any-any': 1},
     'cfg3/k09_junos_policer_term.conf': {'permit-any-any': 1},
     'cfg3/k16_junos_coloc_masked_by_other_finding.conf': {'permit-any-any': 1},
-    'cfg3/k18_junos_replace_tag_subtree_save.conf': {'permit-any-any': 1, 'redundant': 1},
+    'cfg3/k18_junos_replace_tag_subtree_save.conf': {'permit-any-any': 1},
     'cfg3/p02_panos_rule_type_interzone_deny.set': {'permit-any-any': 1},
     'cfg3/p04_panos_move_rule_top.set': {'permit-any-any': 1},
     'cfg3/p05_panos_vsys_split_rulebase.set': {'permit-any-any': 2},
